@@ -65,7 +65,7 @@ Dataset público \textbf{ELPV} (ZAE Bayern / Univ. Erlangen-Nürnberg; Deitsch e
 \midrule
 Normalización & Dividir por el brillo propio de la celda (percentil) y CLAHE, porque cada panel se fotografió con distinta exposición. & Procesamiento por píxel\\
 Máscara de la celda & Umbral, envolvente convexa y erosión para descartar bordes y esquinas. & Imágenes binarias, geometría\\
-Quitar busbars y dedos & \textbf{Comparación de dos alternativas:} filtro \emph{notch} en el espectro de Fourier (son periódicos) frente a cierre morfológico con elemento lineal. & Fourier, morfología\\
+Quitar busbars y dedos & \textbf{Comparación de dos alternativas:} filtro \emph{notch} en el espectro de Fourier (son periódicos) frente a cierre morfológico con elemento lineal. \emph{Preliminar (400 celdas de entrenamiento):} el cierre deja menos del 1\,\% del contraste del busbar frente a 30\,\% del notch y altera 8 veces menos el resto de la celda; se adopta el cierre y la comparación se confirma en validación. & Fourier (lab 9), morfología (lab 10)\\
 Realzar defectos & Grietas con filtro de crestas (Hessiano/Sato) o Gabor; zonas apagadas con suavizado, déficit de brillo y umbral. & Filtrado, bordes\\
 Mapa y medidas & Componentes conexas; área, longitud y orientación; descartar restos de busbar y granos (poli). & Descripción y geometría\\
 Clasificación & Una sola \textbf{CNN pequeña} sobre la imagen ya procesada (3 canales: celda limpia, déficit, crestas). Inferencia opcional en la tarjeta Hailo. & Bloque de red\\

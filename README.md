@@ -6,6 +6,10 @@ Proyecto final · Procesamiento Digital de Imágenes · 2026-2
 
 **Equipo:** Johan Sebastián Cáceres Rodríguez · Hosman · Joel Eduardo Reyes Barrios
 
+## Reglas del curso
+
+Todo lo que pide el docente (propuesta, aprobación, desarrollo y validación, entrega final y sustentación) está en **[`docs/00_reglas_entrega.md`](docs/00_reglas_entrega.md)**, con un checklist.
+
 ## Qué hace
 
 Recibe la imagen de **electroluminiscencia (EL)** de una celda solar, una especie de "radiografía" del panel donde las grietas y las zonas desconectadas se ven oscuras. Con eso:
@@ -20,9 +24,10 @@ El procesamiento de imagen hace el trabajo pesado; la red es la última etapa. D
 
 | Fase | Estado |
 |---|---|
+| Propuesta para el docente (6 días) | ✅ lista: [`docs/propuesta/propuesta.pdf`](docs/propuesta/propuesta.pdf) + presentación · ⬜ falta aprobación |
 | F0 · Repositorio, entorno, dataset | ✅ |
 | F1 · EDA y partición train/val/test por panel | ✅ congelada en `data/particion.csv` |
-| F2 · Preprocesamiento (máscara, normalización, busbars, dedos) | 🟡 línea base portada (`src/preproc.py`); faltan mejoras |
+| F2 · Preprocesamiento (máscara, normalización, busbars, dedos) | 🟡 línea base portada (`src/preproc.py`); comparación notch vs. cierre hecha en train (preliminar), falta en val |
 | F3 · Mapa de defectos + características | 🟡 línea base portada; falta volver a medirla sobre la partición nueva |
 | F4 · CNN | ⬜ plantilla lista (`scripts/04_entrenar_cnn.py`), sin entrenar |
 | F5 · Evaluación en test, errores, informe, demo | ⬜ |
@@ -37,24 +42,30 @@ El procesamiento de imagen hace el trabajo pesado; la red es la última etapa. D
 │   ├── particion_info.json    semilla y verificación de fuga
 │   └── interim/               (no versionado) características y tensores que generan los scripts
 ├── docs/
+│   ├── 00_reglas_entrega.md   ★ reglas del docente (propuesta, aprobación, validación, entrega) y cómo las cumplimos
 │   ├── 01_dataset.md          ficha del dataset: origen, licencia, etiquetas, paneles, calidad, diccionario
 │   ├── 02_eda.md              hallazgos del EDA → decisiones
-│   └── 03_particion.md        método de partición, resultado y verificación de fuga
+│   ├── 03_particion.md        método de partición, resultado y verificación de fuga
+│   ├── 04_comparacion_preprocesamiento.md  notch en Fourier (lab 9) vs. cierre morfológico (lab 10)
+│   ├── propuesta/             propuesta de una página (LaTeX + PDF)
+│   └── enunciado/             fotos de las diapositivas del docente
 ├── notebooks/
 │   └── 01_EDA.ipynb           análisis exploratorio completo (ejecutado, con salidas)
 ├── reports/
-│   ├── figures/               e* = EDA · p* = partición · f* = pipeline
+│   ├── figures/               e* = EDA · p* = partición · f* = pipeline · c* = comparación
 │   └── metricas/              (se crea al evaluar) JSON con métricas
 ├── scripts/                   se corren en orden desde la raíz del repo
 │   ├── 00_crear_particion.py      metadatos + partición + figuras p*
 │   ├── 01_preprocesar_todo.py     pipeline sobre todas las celdas → data/interim/
 │   ├── 02_evaluar_caracteristicas.py  AUC por característica + logística (train → val)
 │   ├── 03_figuras_pipeline.py     figura paso a paso + errores en val
-│   └── 04_entrenar_cnn.py         CNN (en máquina con GPU / Colab)
+│   ├── 04_entrenar_cnn.py         CNN (en máquina con GPU / Colab)
+│   └── 05_comparar_busbars.py     comparación de alternativas: notch vs. cierre (train o val)
 ├── src/
 │   ├── datos.py               carga, metadatos, reconstrucción de paneles, gemelos
 │   ├── particion.py           partición por grupos, similitud entre celdas/paneles, fuga
 │   ├── preproc.py             pipeline de preprocesamiento (línea base)
+│   ├── busbars.py             las dos alternativas para quitar busbars y sus métricas
 │   └── estilo.py              colores y estilo común de figuras
 ├── requirements.txt           dependencias (versiones exactas probadas)
 └── requirements-cnn.txt       + torch/torchvision para la fase 4
