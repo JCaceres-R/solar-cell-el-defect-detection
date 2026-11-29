@@ -1,0 +1,396 @@
+% Sustentación final · Detección de celdas solares defectuosas en imágenes EL · PDI 2026-III
+% Compilar desde esta carpeta:  latexmk -pdf presentacion.tex
+% Mismo estilo que la propuesta y los avances. Figuras: reports/figures y reports/demo (generadas por los scripts).
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\graphicspath{{../../reports/figures/}{../comun/}{../../reports/demo/}}
+
+% ------------------------------------------------------------------ estilo (igual a la propuesta)
+\definecolor{ud}{RGB}{128,57,61}
+\definecolor{udsoft}{RGB}{242,230,231}
+\definecolor{tinta}{RGB}{64,64,64}
+\definecolor{gris}{RGB}{120,120,120}
+\definecolor{caja}{RGB}{244,244,244}
+\definecolor{okc}{RGB}{27,140,96}
+
+\usefonttheme{serif}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=tinta}
+\setbeamercolor{structure}{fg=ud}
+\setbeamercolor{alerted text}{fg=ud}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\small}
+
+\setbeamertemplate{frametitle}{%
+  \vskip0.25cm
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=-0.15cm]{frametitle}%
+    \begin{minipage}[c]{1.75cm}\centering\includegraphics[height=1.15cm]{logo.png}\end{minipage}%
+    \hspace{0.35cm}%
+    \begin{minipage}[c]{0.78\paperwidth}
+      {\usebeamerfont{frametitle}\color{ud}\insertframetitle}\par
+      {\usebeamerfont{framesubtitle}\mdseries\color{ud}\insertframesubtitle}
+    \end{minipage}%
+  \end{beamercolorbox}%
+  \vskip0.1cm
+}
+\setbeamertemplate{footline}{%
+  \hspace{0.45cm}{\color{gris}\scriptsize Sustentación final · Celdas solares defectuosas en imágenes EL}\hfill{\color{gris}\scriptsize\insertframenumber}\hspace{0.45cm}\vspace{0.35cm}}
+\setbeamertemplate{itemize item}{\color{ud}\raisebox{0.15ex}{\small$\bullet$}}
+\setbeamertemplate{enumerate item}{\color{ud}\insertenumlabel.}
+\setlength{\leftmargini}{1.4em}
+
+\newcommand{\hecho}{{\color{okc}$\checkmark$}}
+\newcommand{\cab}[1]{{\color{ud}\bfseries #1}\par\vspace{-2pt}{\color{ud}\rule{\linewidth}{0.4pt}}\par\vspace{2pt}}
+% Recuadro con una cifra grande
+\newcommand{\cifra}[3]{%
+  \begin{tikzpicture}[baseline=(n.north)]\node(n)[draw=gray!45,fill=caja,rounded corners=1.5pt,minimum width=#1,minimum height=2.7cm,
+     text width=#1-0.4cm,align=center,inner sep=5pt,anchor=north]{\parbox[t][2.35cm][t]{\dimexpr#1-0.4cm\relax}{\centering\rule{0pt}{0.45cm}{\color{ud}\fontsize{16}{19}\selectfont\mbox{#2}}\par\vspace{6pt}{\scriptsize #3\par}}};\end{tikzpicture}}
+
+\title{Detección de celdas solares defectuosas en imágenes de electroluminiscencia}
+\date{Diciembre de 2026}
+
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south east,inner sep=0] at ([xshift=-0.2cm]current page.south east)
+      {\includegraphics[height=0.97\paperheight]{edificio.png}};
+    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+      {\includegraphics[height=1.3cm]{logo.png}};
+  \end{tikzpicture}%
+  \hbox{}\par\vspace{1.75cm}
+  \begin{minipage}{0.6\textwidth}
+    {\color{gris}\small SUSTENTACIÓN FINAL · PROYECTO 2026-III}\par\vspace{0.2cm}
+    {\color{ud}\Large\textsc{Celdas solares defectuosas\\ en imágenes EL}}\par\vspace{0.3cm}
+    {\color{ud}Procesamiento de imagen + una CNN pequeña,\\ medido con paneles nunca vistos\\ Procesamiento Digital de Imágenes · UD}\par\vspace{0.25cm}
+    \small
+    \begin{tabular}{@{}l@{\hspace{1.2em}}r@{}}
+      Joel Eduardo Reyes Barrios & 20212005011\\
+      Johan Sebastián Cáceres Rodríguez & 20212005111\\
+      Hosman Javier Nieto Cruz & 20212005117
+    \end{tabular}\par\vspace{0.3cm}
+    Diciembre de 2026
+  \end{minipage}
+}
+
+\begin{document}
+
+\begin{frame}[plain,t]
+  \titlepage
+\end{frame}
+
+% ------------------------------------------------------------------ 1. problema
+\begin{frame}[shrink=5]{El problema}{Imágenes de electroluminiscencia (EL)}
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Se inyecta corriente al panel en un cuarto oscuro; una cámara infrarroja capta la luz de cada celda.
+        \item \textbf{Grietas y zonas desconectadas} se ven oscuras. Bajan la potencia y no se ven a simple vista.
+        \item Revisar miles de celdas a ojo es lento y subjetivo.
+      \end{itemize}
+      \vspace{0.1cm}
+      \cab{Objetivo}
+      \footnotesize Por cada celda: \textbf{veredicto} funcional / defectuosa con su probabilidad (lo único que se mide), más un \textbf{mapa} de grietas y zonas apagadas (apoyo visual).
+      \vspace{0.1cm}
+
+      \scriptsize\color{gris} ELPV: 2.624 celdas de 44 paneles (18 mono, 26 poly), etiqueta de un experto: 0, 33, 67 o 100\,\%.
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{e2_ejemplos_por_clase.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 2. sistema
+\begin{frame}{El sistema en una diapositiva}{El procesamiento de imagen hace el trabajo; la red es la última etapa}
+  \centering
+  \begin{tikzpicture}[node distance=0.28cm, every node/.style={font=\scriptsize, align=center},
+    caja/.style={draw=ud, fill=udsoft, rounded corners=1.5pt, minimum height=1.1cm, text width=1.75cm, inner sep=2pt},
+    red/.style={draw=ud, fill=ud, text=white, rounded corners=1.5pt, minimum height=1.1cm, text width=1.5cm, inner sep=2pt},
+    flecha/.style={-{Stealth[length=4pt]}, ud, thick}]
+    \node[caja] (a) {Celda cruda\\ + tipo};
+    \node[caja, right=of a] (b) {Máscara y\\ normalización};
+    \node[caja, right=of b] (c) {Busbars:\\ detección y cierre};
+    \node[caja, right=of c] (d) {Dedos:\\ cierre $1\times3$};
+    \node[caja, right=of d] (e) {Mapas: déficit\\ y crestas (Sato)};
+    \node[red, right=of e] (f) {CNN\\ 5 semillas};
+    \node[below=0.3cm of f, text width=1.9cm] (g) {\textbf{Veredicto}\\ $p\ge0{,}5$};
+    \node[below=0.3cm of e, text width=2.2cm, color=gris] (h) {mapa y medidas};
+    \foreach \u/\v in {a/b,b/c,c/d,d/e,e/f} \draw[flecha] (\u) -- (\v);
+    \draw[flecha] (f) -- (g); \draw[flecha, gris] (e) -- (h);
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+  \cifra{3.2cm}{0,844}{AUC en prueba: 402 celdas de 7 paneles nunca vistos}\hfill
+  \cifra{3.2cm}{0,958 / 0,740}{AUC en prueba, mono / poly}\hfill
+  \cifra{3.2cm}{+0,115}{AUC que aportan los mapas frente a la celda cruda}\hfill
+  \cifra{3.2cm}{0,18 s}{por celda, de la imagen cruda al veredicto}
+\end{frame}
+
+% ------------------------------------------------------------------ 3. datos
+\begin{frame}{Medir con paneles que el sistema nunca vio}{Avance 1 · Datos y partición}
+  \centering
+  \includegraphics[width=0.7\textwidth]{p2_paneles_particion.png}
+
+  \raggedright\small
+  \begin{itemize}
+    \item ELPV no dice de qué panel es cada celda: \textbf{reconstruimos los 44 paneles} (y 5 pares de gemelos).
+    \item Partición \textbf{por panel}: 30 / 7 / 7 paneles. Pares casi idénticos entre partes: \textbf{0}, frente a \textbf{498} con una partición al azar.
+    \item La prueba no se tocó hasta la semana 4.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ 4. normalización
+\begin{frame}{Normalizar: el brillo crudo es un atajo}{Avance 1 · Máscara y normalización}
+  \centering
+  \includegraphics[width=0.8\textwidth]{n3_brillo_atajo_panel.png}
+
+  \raggedright\small
+  \begin{itemize}
+    \item $I_n = I \,/\, P_{90}(I \text{ en la máscara})$: la variación entre paneles baja de \textbf{11,6\,\% a 4,1\,\%}.
+    \item Los paneles más dañados se fotografiaron más oscuros. El brillo crudo separa con AUC 0,78, pero \textbf{dentro de un panel solo 0,62}:
+          aprende la exposición, no el defecto. La red solo ve imágenes normalizadas.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ 5. busbars
+\begin{frame}{Quitar los busbars: notch frente a cierre}{Avance 2 · Fourier y morfología}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \includegraphics[width=\linewidth]{b2_antes_despues.png}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \footnotesize
+      \textbf{A · Notch:} agujeros gaussianos en $(0,\pm k v_0)$ del espectro.\\
+      \textbf{B · Cierre:} $I_n\bullet S_v$, elemento vertical de 21 px, solo en las filas de busbar.
+      \vspace{0.15cm}
+
+      \scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}l c c c@{}}
+        \toprule
+        & Resto $\downarrow$ & Cambio fuera $\downarrow$ & ms $\downarrow$ \\
+        \midrule
+        A-global & 5,9\,\% & 3,4\,\% & 8,5 \\
+        A-filas & 11,7\,\% & 0 & 9,5 \\
+        \textbf{B} & \textbf{\color{ud}0,9\,\%} & \textbf{0} & \textbf{0,8} \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.15cm}
+
+      \footnotesize
+      \begin{itemize}
+        \item Antes hubo que rehacer la detección: de \textbf{12\,\% a 100\,\%} de rejillas exactas.
+        \item El notch deja la banda a medias si el busbar no es uniforme y altera la celda.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 6. mapas
+\begin{frame}{Los dos mapas}{Avance 3 · Grietas (Sato) y zonas apagadas (déficit)}
+  \begin{columns}[c]
+    \begin{column}{0.6\textwidth}
+      \includegraphics[width=\linewidth]{m1_mapas.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \footnotesize
+      \cab{Zonas apagadas}
+      $D=\max(0,\,1-G_\sigma * I_c/\mathrm{med}(I_c))$, umbral 0,15 mono y 0,40 poly; como mucho 1\,\% marcado en una sana.
+      \vspace{0.1cm}
+
+      \cab{Grietas}
+      Sato a $\sigma$ 1-2 px, mediana + 4 MAD, largo $\ge$ 30 px. Gabor no separó mejor.
+      \vspace{0.1cm}
+
+      \cab{Solos ya separan}
+      AUC del largo de grietas: \textbf{0,87 mono}, \textbf{0,70 poly}. En poly el grano parece grieta.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 7. CNN
+\begin{frame}{La CNN y lo que aporta el preprocesamiento}{Avance 3 · Seis entradas, cinco semillas, 30 corridas}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}l c c@{}}
+        \toprule
+        Entrada (3 canales, $128^2$) & AUC 5 semillas & Promedio \\
+        \midrule
+        Celda cruda & 0,709 $\pm$ 0,043 & 0,723 \\
+        Mapas con busbars (In) & 0,832 $\pm$ 0,006 & 0,849 \\
+        A-global (notch) & 0,813 $\pm$ 0,037 & 0,828 \\
+        A-filas & 0,781 $\pm$ 0,027 & 0,795 \\
+        B (cierre) & 0,824 $\pm$ 0,023 & 0,838 \\
+        \textbf{B + dedos} & \textbf{\color{ud}0,843 $\pm$ 0,012} & \textbf{\color{ud}0,859} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.2cm}
+      \footnotesize
+      Red v2: 5 bloques convolucionales, 1,89 M de parámetros; predice la probabilidad de defecto. Validación, 432 celdas.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[width=\linewidth]{c2_roc_val.png}
+      \vspace{0.1cm}
+
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Los mapas aportan $+$0,115} frente a la celda cruda (IC95 0,06 – 0,17).
+        \item \textbf{B y A-global empatan} ($+$0,010, IC95 $\ni$ 0): desempatan los criterios de imagen y \textbf{gana el cierre}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 8. prueba
+\begin{frame}{La medición única en prueba}{Avance 4 · 402 celdas, 7 paneles, nada ajustado}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l c c c c c c c@{}}
+    \toprule
+    & Celdas (def.) & AUC & IC95 & F1 def. & Exact. bal. & F. pos. & F. neg. \\
+    \midrule
+    \textbf{Todas} & 402 (138) & \textbf{\color{ud}0,844} & 0,80 – 0,88 & 0,695 & 0,768 & 44 & 41 \\
+    Mono & 162 (62) & \textbf{0,958} & 0,93 – 0,98 & 0,870 & 0,888 & 3 & 12 \\
+    Poly & 240 (76) & \textbf{0,740} & 0,66 – 0,81 & 0,573 & 0,684 & 41 & 29 \\
+    \midrule
+    {\color{gris}Línea base (logística)} & {\color{gris}402} & {\color{gris}0,804} & {\color{gris}0,76 – 0,85} & {\color{gris}0,625} & {\color{gris}0,715} & & \\
+    {\color{gris}Sistema en validación} & {\color{gris}432} & {\color{gris}0,859} & & {\color{gris}0,730} & {\color{gris}0,789} & & \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.15cm}
+  \includegraphics[width=0.8\textwidth]{t1_confusion_prueba.png}
+\end{frame}
+
+\begin{frame}{Prueba frente a validación, línea base y literatura}{Avance 4 · ROC}
+  \centering
+  \includegraphics[width=0.84\textwidth]{t2_roc_prueba.png}
+
+  \raggedright\small
+  \begin{itemize}
+    \item \textbf{Mono generaliza} (0,868 $\to$ 0,958); \textbf{poly cae} (0,864 $\to$ 0,740).
+    \item Sobre la línea base: $+$0,040 (IC95 $-$0,002 a 0,082); F1 de poly de 0,47 a 0,57.
+    \item Exactitud 78,9\,\% (mono 90,7\,\%). La literatura reporta 88,4\,\% \textbf{con celdas al azar}, que deja 498 pares casi idénticos entre partes.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Poly: un problema de umbral más que de orden}{Avance 4 · La predicción según los cuatro niveles de ELPV}
+  \centering
+  \includegraphics[width=0.74\textwidth]{t3_niveles_prueba.png}
+
+  \raggedright\small
+  \begin{itemize}
+    \item Las poly sanas forman una nube en \textbf{0,45} (0,40 en validación): el 23\,\% cruza el umbral 0,5.
+    \item No lo ajustamos: la regla lo fijó antes de abrir la prueba. Sin etiquetas dudosas, el AUC sube a \textbf{0,892}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[shrink=4]{Por panel y por etapa}{Avance 4 · Resumen por panel y análisis de errores}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \includegraphics[width=\linewidth]{t4_paneles_prueba.png}
+
+      \footnotesize
+      En los 7 paneles, la fracción marcada queda a menos de 15 puntos de la real: \textbf{sirve para priorizar paneles}. M18 es el caso débil.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[width=\linewidth]{t6_errores_por_etapa.png}
+
+      \footnotesize
+      \begin{itemize}
+        \item 26 de 85 errores: \textbf{etiqueta dudosa}.
+        \item Falsos negativos: \textbf{los mapas no marcan} el defecto (21 de 24).
+        \item Falsos positivos de poly: grano tomado por grieta (14) o la nube de 0,45 (18).
+        \item \textbf{Ninguno viene de los busbars.}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Los errores, con sus mapas}{Avance 4 · Dos falsos negativos y dos falsos positivos por tipo}
+  \centering
+  \includegraphics[width=\textwidth]{t5_errores_prueba.png}
+\end{frame}
+
+% ------------------------------------------------------------------ demo
+\begin{frame}{Demostración}{\texttt{python scripts/15\_demo.py} · celdas de los paneles de prueba}
+  \centering
+  \includegraphics[width=0.84\textwidth]{demo_0202.png}
+
+  \raggedright\footnotesize
+  Espacio: otra celda · \texttt{m}/\texttt{p}: mono/poly · \texttt{d}: defectuosas · \texttt{e}: errores · \texttt{g}: guardar.
+  Respaldo: láminas en \texttt{reports/demo/} y video.
+\end{frame}
+
+% ------------------------------------------------------------------ cierre
+\begin{frame}{Objetivos}{Propuesta frente a lo entregado}
+  \footnotesize
+  \begin{tabular}{@{}l c p{6.0cm}@{}}
+    \toprule
+    Objetivo & & Resultado \\
+    \midrule
+    OE1 · Normalizar y quitar la rejilla & \hecho & Variación entre paneles 11,6 $\to$ 4,1\,\%; resto del busbar 0,9\,\% \\
+    OE2 · Notch frente a cierre & \hecho & Regla fija de 4 criterios; gana el cierre \\
+    OE3 · Mapas de grietas y zonas apagadas & \hecho & Sato $\sigma$ 1-2 y déficit; AUC solos 0,87 / 0,70 \\
+    OE4 · CNN y aporte del preprocesamiento & \hecho & $+$0,115 en validación; 0,844 en prueba \\
+    \midrule
+    Extra · resumen por panel & \hecho & Menos de 15 puntos de error por panel \\
+    Extra · cuatro niveles & parcial & Lectura por nivel, sin clasificador de 4 clases \\
+    Extra · Hailo & -- & No se hizo; 0,18 s por celda en un portátil \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Conclusiones y trabajo futuro}{}
+  \begin{columns}[t]
+    \begin{column}{0.5\textwidth}
+      \cab{Conclusiones}
+      \small
+      \begin{enumerate}
+        \item Con paneles nunca vistos: \textbf{AUC 0,958 en mono} y 0,740 en poly.
+        \item \textbf{El preprocesamiento importa:} los mapas le dan $+$0,115 de AUC a la red.
+        \item \textbf{El cierre} iguala al notch para la red y lo supera en limpieza, en no tocar el resto y en velocidad.
+        \item Partir por panel cuesta puntos frente a la literatura, pero es la medida honesta.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \cab{Trabajo futuro}
+      \small
+      \begin{itemize}
+        \item Umbral por tipo o calibración por panel, elegido en validación y medido con paneles nuevos.
+        \item Mapa de zonas apagadas sensible a manchas pequeñas en mono.
+        \item Validación cruzada por grupos de paneles.
+        \item Inferencia en Hailo.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \footnotesize\textbf{Reproducible:} cada cifra sale de un script (\texttt{scripts/00} a \texttt{15}) y está en \texttt{reports/metricas/}; pesos en \texttt{modelos/cnn\_v2/}.
+\end{frame}
+
+{\setbeamercolor{background canvas}{bg=ud}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+      {\includegraphics[height=1.15cm]{logo_blanco.png}};
+  \end{tikzpicture}
+  \centering\color{white}
+  \vspace{1.2cm}
+  {\Huge Preguntas}\par\vspace{0.4cm}
+  {\large\itshape Repositorio: \texttt{solar-cell-el-defect-detection}}\par\vspace{0.8cm}
+  {\footnotesize S. Deitsch \emph{et al.}, «Automatic classification of defective photovoltaic module cells in electroluminescence images»,
+  \emph{Solar Energy}, vol. 185, 2019. · Imágenes ELPV, CC BY-NC-SA 4.0.}
+\end{frame}}
+
+\end{document}

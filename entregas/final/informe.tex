@@ -1,0 +1,445 @@
+% Informe final · Detección de celdas solares defectuosas en imágenes EL · PDI 2026-III
+% Compilar con XeLaTeX desde esta carpeta:  latexmk -xelatex informe.tex
+% Reúne los Avances 1 a 4. Todas las figuras y cifras salen de los scripts del repo (sección 11).
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage[a4paper,top=2cm,bottom=1.9cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx,multirow}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../../reports/figures/}{../comun/}{../../reports/demo/}}
+
+\definecolor{ud}{RGB}{128,57,61}
+\definecolor{udsoft}{RGB}{242,230,231}
+\definecolor{tinta}{RGB}{50,50,50}
+\definecolor{gris}{RGB}{120,120,120}
+\definecolor{okc}{RGB}{27,140,96}
+
+\captionsetup{font=small,labelfont={bf,color=ud},labelsep=period}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{3pt}
+\setlength{\intextsep}{6pt plus 2pt}
+\captionsetup{skip=3pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gris}Celdas solares defectuosas en imágenes EL}
+\fancyhead[R]{\small\color{gris}Informe final · PDI 2026-III}
+\fancyfoot[C]{\small\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{decision}[1]{enhanced,breakable,colback=udsoft,colframe=ud,boxrule=0.6pt,arc=1pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,coltitle=white,title={#1}}
+\newtcolorbox{ojo}[1]{enhanced,breakable,colback=white,colframe=ud,boxrule=0.6pt,arc=1pt,
+  borderline west={3pt}{0pt}{ud},left=8pt,right=6pt,top=4pt,bottom=4pt,
+  fontupper=\small,title={#1},fonttitle=\bfseries\small,coltitle=ud,colbacktitle=white,attach title to upper={\quad}}
+
+\newcommand{\hecho}{{\color{okc}$\checkmark$}}
+\newcommand{\cifra}[2]{\begin{minipage}[t]{0.235\textwidth}\centering{\color{ud}\fontsize{20}{22}\selectfont #1}\par\vspace{2pt}{\footnotesize #2}\end{minipage}}
+
+
+\begin{document}
+
+\begin{minipage}[c]{0.14\textwidth}\includegraphics[width=\linewidth]{logo.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.83\textwidth}
+  {\small\color{gris}Procesamiento Digital de Imágenes · Universidad Distrital Francisco José de Caldas}\par\vspace{3pt}
+  {\LARGE\color{ud}Informe final}\par\vspace{3pt}
+  {\large Detección de celdas solares defectuosas en imágenes de electroluminiscencia}\par\vspace{4pt}
+  {\small Joel Eduardo Reyes Barrios (20212005011) · Johan Sebastián Cáceres Rodríguez (20212005111) ·
+   Hosman Javier Nieto Cruz (20212005117)}\par
+  {\small\color{gris}Proyecto final · 2026-III · reúne los Avances 1 a 4}
+\end{minipage}
+\vspace{6pt}
+{\color{ud}\rule{\textwidth}{0.8pt}}
+
+\section*{Resumen}
+
+Construimos un sistema que clasifica celdas solares como funcionales o defectuosas a partir de imágenes de electroluminiscencia (EL) del conjunto público ELPV.
+El procesamiento de imagen hace el trabajo pesado: normaliza el brillo, detecta y borra los busbars, quita los dedos y arma dos mapas, uno de grietas y otro
+de zonas apagadas. Una CNN pequeña, la última etapa, decide sobre esos mapas. Comparamos el notch en Fourier con el cierre morfológico para quitar los busbars,
+con una regla escrita de antemano, y medimos el sistema elegido una sola vez sobre 7 paneles que nunca se usaron para ajustar nada.
+
+\vspace{4pt}
+\noindent
+\cifra{0,844}{AUC en prueba, 402 celdas de 7 paneles no vistos (IC95 de 0,80 a 0,88)}\hfill
+\cifra{0,958 / 0,740}{AUC en prueba, mono / poly}\hfill
+\cifra{+0,115}{AUC que aporta el preprocesamiento frente a la CNN con la celda cruda (validación)}\hfill
+\cifra{0 \textit{vs.} 498}{pares de celdas casi idénticas entre partes: partición por panel frente a una al azar}
+\vspace{6pt}
+
+\begin{decision}{Lo principal}
+\begin{itemize}[leftmargin=12pt]
+  \item \textbf{El sistema funciona bien en mono} (AUC 0,958, exactitud balanceada 89\,\%) \textbf{y a medias en poly} (0,740 y 68\,\%). En poly, el grano del silicio
+        se parece a una grieta y la predicción de las celdas sanas cambia de un panel a otro.
+  \item \textbf{El aporte está en los mapas.} La CNN con la celda cruda llega a 0,72 en validación; con los mapas, a 0,86.
+  \item \textbf{Para los busbars elegimos el cierre (B):} empata con el notch en el AUC de la CNN y gana los tres criterios de imagen. El notch deja la banda a medias
+        cuando el busbar no es uniforme y altera el resto de la celda.
+  \item \textbf{Medimos con paneles no vistos,} y por eso las cifras quedan por debajo de las publicadas (88,4\,\% de exactitud con celdas al azar [1]); las nuestras
+        son 78,9\,\% en total y 90,7\,\% en mono.
+\end{itemize}
+\end{decision}
+
+% ==================================================================
+\section*{1 \quad Problema y objetivo}
+
+Las plantas solares y los fabricantes revisan sus paneles con imágenes EL: se inyecta corriente al panel en un cuarto oscuro y una cámara infrarroja capta la luz
+que emite cada celda. Las microgrietas y las zonas desconectadas aparecen oscuras. Revisarlas a ojo es lento y subjetivo.
+
+\textbf{Objetivo general.} Clasificar celdas como funcionales o defectuosas, con un sistema construido principalmente con técnicas de procesamiento de imágenes.
+Por cada celda el sistema entrega (1) el veredicto con su probabilidad, que es lo único que se evalúa con métricas; (2) un mapa de grietas y zonas apagadas, y
+(3) el área apagada y la longitud de las grietas. Los puntos 2 y 3 son apoyo visual, porque ELPV no dice dónde está el defecto.
+
+\textbf{Objetivos específicos.} \textbf{OE1}: normalizar el brillo y retirar busbars y dedos sin borrar defectos. \textbf{OE2}: comparar el notch y el cierre con
+métricas fijadas de antemano. \textbf{OE3}: construir los mapas de grietas y de zonas apagadas. \textbf{OE4}: clasificar con una CNN pequeña y medir cuánto aporta
+el preprocesamiento. Si el tiempo alcanzaba: los cuatro niveles de etiqueta y un resumen por panel.
+
+% ==================================================================
+\section*{2 \quad Datos y partición \hfill{\normalsize\color{gris}Avance 1}}
+
+\textbf{ELPV} [1, 2] tiene 2.624 celdas de $300\times300$ px en gris, de 44 paneles (18 mono y 26 poly). Un experto le asignó a cada una una probabilidad de defecto de
+0, 33, 67 o 100\,\%. Como el artículo original, se agrupan con umbral de 50\,\%: 1.803 funcionales (68,7\,\%) y 821 defectuosas.
+
+\paragraph{Reconstrucción de paneles.} ELPV no dice de qué panel sale cada celda. Lo reconstruimos con el orden de las imágenes, el tipo, los saltos de brillo entre
+paneles y el tamaño típico de 60 celdas. Encontramos además 5 pares de \emph{paneles gemelos}: el mismo panel fotografiado dos veces.
+
+\paragraph{Partición por panel.} La unidad que no se divide es el grupo de paneles (35 grupos). Entrenamiento: 30 paneles, 1.790 celdas. Validación: 7 paneles, 432.
+Prueba: 7 paneles, 402. Con una partición al azar por celda, 498 pares de celdas casi idénticas ($r>0{,}95$) quedarían en partes distintas y el modelo podría acertar
+reconociendo el panel. Con la nuestra no queda ninguno. \textbf{La prueba no se usó hasta la semana 4.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{p2_paneles_particion.png}
+\caption{Los 44 paneles reconstruidos y la parte a la que fue cada uno. Las barras punteadas son paneles gemelos, que van juntos.}
+\end{figure}
+
+% ==================================================================
+\section*{3 \quad El sistema}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.32cm, every node/.style={font=\footnotesize, align=center},
+  caja/.style={draw=ud, fill=udsoft, rounded corners=1.5pt, minimum height=1.05cm, text width=1.95cm, inner sep=2pt},
+  red/.style={draw=ud, fill=ud, text=white, rounded corners=1.5pt, minimum height=1.05cm, text width=1.7cm, inner sep=2pt},
+  flecha/.style={-{Stealth[length=4pt]}, ud, thick}]
+  \node[caja] (a) {Celda cruda\\ + tipo};
+  \node[caja, right=of a] (b) {Máscara y\\ normalización $I_n$};
+  \node[caja, right=of b] (c) {Busbars:\\ detección v2 y cierre B};
+  \node[caja, right=of c] (d) {Dedos:\\ cierre $1\times3$ $\to I_c$};
+  \node[caja, right=of d] (e) {Mapas:\\ déficit $D$ y Sato $R$};
+  \node[red, right=of e] (f) {CNN v2\\ 5 semillas};
+  \node[below=0.35cm of f, text width=2.2cm] (g) {\textbf{Veredicto}\\ $p\ge0{,}5$};
+  \node[below=0.35cm of e, text width=2.6cm, color=gris] (h) {mapa y medidas\\ (apoyo visual)};
+  \foreach \u/\v in {a/b,b/c,c/d,d/e,e/f} \draw[flecha] (\u) -- (\v);
+  \draw[flecha] (f) -- (g); \draw[flecha, gris] (e) -- (h);
+\end{tikzpicture}
+\caption{El sistema congelado. Todos los parámetros de imagen se fijaron con entrenamiento; validación solo eligió entre variantes.}
+\end{figure}
+
+\subsection*{3.1 \quad Máscara y normalización \hfill{\normalsize\color{gris}Avance 1}}
+
+La máscara se obtiene umbralizando la celda suavizada a la mitad de su percentil 90, con cierre, envolvente convexa y erosión. Luego se interseca con una plantilla
+del tipo hecha solo con entrenamiento. Si la máscara por brillo cubre menos del 90\,\% de la plantilla, se usa la plantilla: así no se pierde la zona dañada de las
+celdas casi apagadas (17 celdas). La normalización divide por el brillo robusto de la celda:
+\begin{equation}
+I_n(x,y) \;=\; \frac{I(x,y)}{P_{90}\{I(p)\,:\,p\in M\}}.
+\end{equation}
+Antes, la celda sana típica de un panel brillaba hasta 1,8 veces más que la de otro; después, la variación entre paneles baja del 11,6\,\% al 4,1\,\%.
+
+\textbf{Hallazgo: el brillo crudo es un atajo.} Los paneles con más defectos se fotografiaron más oscuros (Spearman $\rho=-0{,}39$, 35 paneles). El brillo crudo
+separa las clases con AUC 0,78, pero dentro de un mismo panel solo con 0,62. Por eso la CNN solo ve imágenes normalizadas.
+
+\subsection*{3.2 \quad Busbars: notch frente a cierre \hfill{\normalsize\color{gris}Avance 2}}
+
+\paragraph{Detección v2.} La detección heredada acertaba la rejilla en el 12\,\% de las celdas de validación: tomaba por busbar los bordes oscuros y las manchas. La v2 usa el
+sombrero negro vertical relativo de $I_n$, exige una banda fina y de todo el ancho, y luego la geometría de la rejilla (tres bandas a $\approx$98 px o dos a $\approx$143 px,
+centradas). Acierta en el 100\,\% de validación y en el 99,6\,\% de entrenamiento. Encontramos un panel de validación, M17, sin busbars al frente.
+
+\paragraph{A · Notch gaussiano.} Los busbars son periódicos en la vertical, así que dejan picos en $(0,\pm k v_0)$ del espectro, con $v_0=300/P$ y $P$ la separación medida en cada celda:
+\begin{equation}
+I_A=\mathcal F^{-1}\{H\cdot\mathcal F\{I_n\}\},\qquad H(u,v)=\prod_{k=1}^{K}\Big[1-e^{-\frac{u^2+(v-kv_0)^2}{2\sigma_n^2}}\Big]\Big[1-e^{-\frac{u^2+(v+kv_0)^2}{2\sigma_n^2}}\Big],
+\end{equation}
+con $\sigma_n=1$ y $K=24$, sin tocar la componente continua. Se aplicó a toda la celda (\textbf{A-global}) y solo en las filas de busbar (\textbf{A-filas}).
+
+\paragraph{B · Cierre morfológico.} Un busbar es una banda oscura de grosor $w_b\approx8$ px. Un cierre con un elemento vertical $S_v$ de altura $h>w_b$ la rellena con el brillo de
+arriba y de abajo:
+\begin{equation}
+I_B \;=\; I_n\bullet S_v \;=\; (I_n\oplus S_v)\ominus S_v,\qquad h=21\ \text{px, solo en las filas de busbar.}
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{b2_antes_despues.png}
+\caption{Antes y después en cuatro celdas, y el cambio que introduce cada método. El notch deja la banda a medias en la rejilla punteada (\#923) y cambia toda la celda.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+ & 1 · Resto del busbar $\downarrow$ & 2 · Cambio fuera $\downarrow$ & 3 · AUC CNN (decide) $\uparrow$ & 4 · Tiempo $\downarrow$ \\
+\midrule
+A-global (notch)          & 5,9\,\%  & 3,4\,\% & 0,813 $\pm$ 0,037 & 8,5 ms \\
+A-filas (notch en filas)  & 11,7\,\% & 0       & 0,781 $\pm$ 0,027 & 9,5 ms \\
+\textbf{B (cierre)}       & \textbf{0,9\,\%} & \textbf{0} & \textbf{0,824 $\pm$ 0,023} & \textbf{0,8 ms} \\
+\bottomrule
+\end{tabular}
+\caption{Los cuatro criterios de la tabla 3 de la propuesta, en validación. Criterios 1, 2 y 4: 360 celdas con rejilla. Criterio 3: media de 5 semillas.}
+\end{table}
+
+Con grietas sintéticas encontramos el costo de cada uno: el notch le quita el 36\,\% del contraste a una grieta horizontal, porque su energía cae en el mismo eje que la rejilla,
+y el cierre borra el tramo de una grieta inclinada que cruza la banda (unos 14 px por busbar).
+
+\subsection*{3.3 \quad Dedos \hfill{\normalsize\color{gris}Avances 2 y 3}}
+
+Los dedos son hilos verticales muy tenues. Un cierre horizontal de $1\times3$ los atenúa; con $1\times5$ o más ya borra las grietas verticales finas. En el Avance 2 vimos que
+$1\times3$ baja un 9\,\% la respuesta de Sato en los trazos verticales reales y propusimos no quitarlos. La regla del Avance 3 decidió lo contrario: B con dedos
+supera a B sin ellos por 0,021 de AUC (IC95 de 0,004 a 0,038). La ventaja viene del panel M17; sin él, la diferencia es nula.
+
+\subsection*{3.4 \quad Mapas de grietas y de zonas apagadas \hfill{\normalsize\color{gris}Avance 3}}
+
+\paragraph{Zonas apagadas.} El déficit de brillo respecto a la mediana de la celda limpia,
+\begin{equation}
+D \;=\; \max\!\Big(0,\; 1-\frac{G_\sigma * I_c}{\operatorname{med}(I_c)}\Big),\qquad \sigma=2\ \text{px},
+\end{equation}
+se umbraliza en 0,15 (mono) y 0,40 (poly). Se eligió el umbral de mayor AUC en entrenamiento entre los que marcan como mucho el 1\,\% de una celda sana; sin esa regla,
+el mapa de poly pinta el grano.
+
+\paragraph{Grietas.} El filtro de Sato, basado en los autovalores del hessiano de $G_\sigma * I_c$, responde a líneas oscuras finas. Se usa el máximo en $\sigma$ = 1 y 2 px.
+Una cresta cuenta como grieta si supera mediana + 4 MAD y mide al menos 30 px. Ni las escalas más gruesas ni el banco de Gabor (el plan B de la propuesta para poly)
+separaron mejor.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{m1_mapas.png}
+\caption{Celda limpia, zonas apagadas (azul) y grietas (verde) en seis celdas de validación.}
+\end{figure}
+
+Solos, los mapas ya separan: el largo de grietas da AUC 0,865 en mono y 0,702 en poly, y el área apagada 0,762 y 0,691 (validación). En poly Sato responde unas 3,5 veces
+más fuerte que en mono sobre celdas sanas: es el grano.
+
+\subsection*{3.5 \quad La CNN \hfill{\normalsize\color{gris}Avance 3}}
+
+La entrada son tres canales de $128\times128$: la celda limpia $I_c$, el déficit $D$ y la respuesta de Sato. La red v2 tiene cinco bloques de dos convoluciones $3\times3$ con
+normalización por lotes (32 a 256 filtros) y una cabeza $256\to64\to1$: 1,89 M de parámetros. Como en [1], predice la probabilidad de defecto (0, $1/3$, $2/3$ o 1) con error cuadrático ponderado por clase. Se entrena con AdamW, \emph{one-cycle} y 40 épocas, con volteos y traslaciones pero sin rotar 90°,
+porque los busbars siempre son horizontales. El sistema usa la media de 5 semillas.
+
+% ==================================================================
+\section*{4 \quad Elección y congelación \hfill{\normalsize\color{gris}Avance 3}}
+
+Entrenamos la misma red con seis entradas y cinco semillas cada una: 30 corridas, unas 37 horas de CPU en una máquina virtual. La regla, escrita antes de ver los resultados:
+gana la variante de mayor AUC entre A-global, A-filas y B solo si el IC95 bootstrap de su diferencia con la segunda no incluye el cero; si lo incluye, desempatan los
+criterios 1, 2 y 4.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+Entrada de la CNN & AUC (media $\pm$ sd, 5 semillas) & AUC del promedio & mono / poly \\
+\midrule
+Celda cruda, sin preprocesar & 0,709 $\pm$ 0,043 & 0,723 & 0,747 / 0,724 \\
+Mapas sin quitar busbars (In) & 0,832 $\pm$ 0,006 & 0,849 & 0,893 / 0,816 \\
+A-global (notch) & 0,813 $\pm$ 0,037 & 0,828 & 0,820 / 0,825 \\
+A-filas (notch en filas) & 0,781 $\pm$ 0,027 & 0,795 & 0,781 / 0,877 \\
+B (cierre) & 0,824 $\pm$ 0,023 & 0,838 & 0,845 / 0,853 \\
+\textbf{B + dedos $1\times3$ (congelado)} & \textbf{0,843 $\pm$ 0,012} & \textbf{0,859} & 0,868 / 0,864 \\
+\bottomrule
+\end{tabular}
+\caption{Validación, 432 celdas. Mono y poly: AUC del promedio de las 5 semillas.}
+\end{table}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{B y A-global empatan en el criterio 3} (+0,010, IC95 de $-0{,}014$ a 0,034). B gana los criterios 1, 2 y 4: \textbf{se elige el cierre}.
+  \item \textbf{El preprocesamiento aporta +0,115} (B frente a la celda cruda, IC95 de 0,058 a 0,169). Ese aporte viene de los mapas (In frente a la cruda: +0,126).
+  \item \textbf{M17 pesa:} sin ese panel, quitar los busbars sí ayuda en mono (de 0,831 con In a 0,920 con B), y quitar los dedos deja de ayudar.
+\end{itemize}
+
+% ==================================================================
+\section*{5 \quad Evaluación en prueba \hfill{\normalsize\color{gris}Avance 4}}
+
+El sistema congelado se midió una sola vez sobre los 7 paneles de prueba, sin cambiar nada, ni siquiera el umbral. Antes de medir comprobamos que la inferencia
+reproducía la validación de la semana 3 (AUC 0,8588 en los dos casos).
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+ & Celdas (def.) & AUC & IC95 & F1 def. & Exact. bal. & F. pos. & F. neg. \\
+\midrule
+\textbf{Todas} & 402 (138) & \textbf{0,844} & 0,801 – 0,883 & 0,695 & 0,768 & 44 & 41 \\
+Mono & 162 (62) & \textbf{0,958} & 0,926 – 0,982 & 0,870 & 0,888 & 3 & 12 \\
+Poly & 240 (76) & \textbf{0,740} & 0,664 – 0,809 & 0,573 & 0,684 & 41 & 29 \\
+\midrule
+Línea base (logística), todas & 402 & 0,804 & 0,757 – 0,847 & 0,625 & 0,715 & & \\
+Sistema en validación & 432 (155) & 0,859 & & 0,730 & 0,789 & 40 & 43 \\
+\bottomrule
+\end{tabular}
+\caption{Prueba. Umbral 0,5 fijado antes. La línea base es la del Avance 1 (10 características de los mapas heredados + regresión logística).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{t1_confusion_prueba.png}
+
+\vspace{2pt}
+\includegraphics[width=0.9\textwidth]{t2_roc_prueba.png}
+\caption{Arriba: matrices de confusión en prueba. Abajo: ROC en prueba (continua), en validación (punteada) y de la línea base en prueba (gris).}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Mono generaliza y poly no.} Mono sube de 0,868 en validación a 0,958; poly baja de 0,864 a 0,740. Con 7 paneles, el panel que toque pesa mucho.
+  \item \textbf{Frente a la línea base}, el sistema gana +0,040 de AUC (IC95 de $-0{,}002$ a 0,082) y sube el F1 de poly de 0,471 a 0,573.
+  \item \textbf{Frente a la literatura:} 78,9\,\% de exactitud (90,7\,\% en mono), contra 88,4\,\% de [1]. La diferencia principal es que [1] reparte celdas al azar entre
+        partes, y en el Avance 1 vimos que eso deja 498 pares casi idénticos repartidos entre partes.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{t3_niveles_prueba.png}
+\caption{Predicción de cada celda de prueba según su nivel en ELPV. En poly, las sanas forman una nube justo debajo del umbral.}
+\end{figure}
+
+\textbf{Poly es sobre todo un problema de umbral.} Sus celdas sanas salen con una predicción media de 0,45 (0,40 en validación), y un corrimiento así basta para que el 23\,\% cruce
+0,5. El orden es mejor que lo que sugiere el F1. No ajustamos el umbral con la prueba, porque la cifra dejaría de ser honesta. Sin las 59 celdas de etiqueta dudosa
+(33 o 67\,\%), el AUC sube a 0,892.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{t4_paneles_prueba.png}
+\caption{Resumen por panel: fracción de celdas defectuosas según ELPV y marcadas por el sistema, con el AUC dentro del panel.}
+\end{figure}
+
+\textbf{Por panel}, la fracción marcada queda a menos de 15 puntos de la real en los 7 paneles; el sistema sirve para priorizar qué panel revisar. El caso débil es M18: sus 7
+defectuosas se escapan, porque son manchas pequeñas que los mapas no marcan.
+
+\subsection*{5.1 \quad Análisis de errores}
+
+Cada error se asignó, con una regla escrita, a la primera etapa que lo explica: etiqueta dudosa, busbars, mapas o CNN. «Los mapas marcan algo» quiere decir grietas o área
+apagada por encima del percentil 95 de las celdas sanas de entrenamiento.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{t6_errores_por_etapa.png}
+
+\vspace{2pt}
+\includegraphics[width=\textwidth]{t5_errores_prueba.png}
+\caption{Arriba: los 85 errores de prueba por etapa. Abajo: los errores más seguros de cada tipo con sus mapas (azul: zona apagada; verde: grieta).}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{26 errores son de etiqueta dudosa:} ni el experto estaba seguro.
+  \item \textbf{Los falsos negativos son de los mapas:} en 21 de los 24 con etiqueta segura, los mapas no marcan nada. Son defectos tenues o pequeños.
+  \item \textbf{Los falsos positivos de poly} vienen del mapa que toma el grano por grieta (14) o de la red que cruza el umbral sin que el mapa marque nada (18).
+  \item \textbf{Ningún error viene de los busbars:} la detección encontró la rejilla en el 100\,\% de las celdas de prueba.
+\end{itemize}
+
+% ==================================================================
+\section*{6 \quad La aplicación \hfill{\normalsize\color{gris}Avance 4}}
+
+\texttt{scripts/15\_demo.py} recibe una celda, del conjunto o una imagen propia, junto con su tipo. Muestra cada etapa, el mapa sobre la celda, la entrada de la CNN, el
+veredicto con la predicción de cada semilla y el tiempo de cada paso: unos 180 ms por celda en un portátil con GPU GTX 1650. Usa el mismo código que la medición en prueba.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{demo_0202.png}
+\caption{Una lámina de la aplicación: celda \#202, poly, panel P03 de prueba.}
+\end{figure}
+
+% ==================================================================
+\section*{7 \quad Cumplimiento de los objetivos}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l c X@{}}
+\toprule
+Objetivo & & Cómo quedó \\
+\midrule
+OE1 · Normalizar y quitar busbars y dedos & \hecho & Variación entre paneles de 11,6\,\% a 4,1\,\%; resto del busbar 0,9\,\% con el cierre; dedos con $1\times3$. \\
+OE2 · Comparar notch y cierre con métricas fijas & \hecho & Cuatro criterios y regla escrita antes; empate en el criterio 3 y el cierre gana los otros tres. \\
+OE3 · Mapas de grietas y zonas apagadas & \hecho & Sato $\sigma$ 1-2 y déficit con la regla de la celda sana. AUC de una cifra: 0,87 / 0,70 (grietas, mono / poly). \\
+OE4 · CNN y aporte del preprocesamiento & \hecho & +0,115 de AUC frente a la celda cruda (validación). En prueba: 0,844. \\
+\midrule
+Extra · Resumen por panel & \hecho & Figura del resumen por panel; error de menos de 15 puntos por panel. \\
+Extra · Cuatro niveles & parcial & Lectura de la predicción por nivel; no se entrenó un clasificador de cuatro clases. \\
+Extra · Inferencia en Hailo & -- & No se hizo; la demo corre en 0,18 s por celda en un portátil. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================================================================
+\section*{8 \quad Decisiones y cambios respecto a la propuesta}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{4.6cm} X@{}}
+\toprule
+Cambio & Por qué \\
+\midrule
+Respaldo de la máscara (Av. 1) & Sin él, en 17 celdas casi apagadas la máscara dejaba fuera justo la zona dañada. \\
+El brillo crudo no entra a la red (Av. 1) & Es en parte un atajo hacia la exposición del panel. \\
+Detección de busbars v2 (Av. 2) & La heredada acertaba la rejilla en el 12\,\% de validación. \\
+Grietas sintéticas como apoyo (Av. 2) & Los criterios 1 y 2 no ven lo que cada método borra dentro de la banda. No cambiaron la regla. \\
+Se quitan los dedos ($1\times3$) (Av. 3) & Lo decidió la regla, aunque la ventaja depende de M17. \\
+Red v2 más densa y 5 semillas (Av. 3) & 1,89 M de parámetros en lugar de 0,53 M, igual para todas las variantes; intervalos más estrechos. \\
+Sin CLAHE ni Gabor & La normalización por percentil bastó; Gabor no separó mejor que Sato. \\
+Sin ajuste del umbral (Av. 4) & Se fijó en 0,5 antes de abrir la prueba. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================================================================
+\section*{9 \quad Limitaciones y trabajo futuro}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Pocos paneles de prueba.} Con 7 paneles, el IC95 del AUC de poly va de 0,66 a 0,81. Una validación cruzada por grupos de paneles daría una cifra más estable.
+  \item \textbf{Calibración en poly.} Un umbral por tipo, o una calibración por panel elegida con validación, atacaría la mayoría de los falsos positivos. Habría que medirlo
+        con paneles nuevos, porque la prueba ya está usada.
+  \item \textbf{Defectos pequeños en mono.} La regla de la celda sana del déficit cuida a poly pero deja pasar las manchas pequeñas; un umbral por tipo y por tamaño podría recuperarlas.
+  \item \textbf{Las etiquetas son de un solo experto} y el 15\,\% de las celdas tiene un nivel dudoso. Parte del error no se puede bajar sin mejores etiquetas.
+  \item \textbf{Los mapas no se validan contra una anotación,} porque ELPV no la tiene. Las grietas sintéticas son solo una aproximación.
+\end{itemize}
+
+% ==================================================================
+\section*{10 \quad Conclusiones}
+
+\begin{enumerate}[leftmargin=16pt]
+  \item Un sistema basado en procesamiento de imágenes, con una CNN pequeña al final, clasifica celdas mono de paneles no vistos con AUC 0,958. En poly llega a 0,740, limitado
+        por el grano del silicio y por la calibración entre paneles.
+  \item El preprocesamiento sí importa: los mapas de déficit y de crestas le dan a la red +0,115 de AUC frente a la celda cruda.
+  \item Para quitar los busbars, el cierre morfológico es tan bueno como el notch para la red, y mejor en limpieza, en no alterar el resto de la celda y en velocidad.
+  \item Partir por panel cuesta puntos frente a la literatura, pero es la forma honesta de medir un sistema que se va a usar con paneles nuevos.
+\end{enumerate}
+
+% ==================================================================
+\section*{11 \quad Reproducir}
+
+\begin{ojo}{Desde un clon limpio.}
+\texttt{pip install -r requirements.txt} (instala también las imágenes, con \texttt{elpv-dataset}) y, para la red, \texttt{requirements-cnn.txt}. Luego, desde la raíz:
+\texttt{scripts/00} a \texttt{05} (datos, partición, línea base y semana 1), \texttt{06} a \texttt{09} (busbars y dedos), \texttt{10} y \texttt{11} (mapas y entrada de la CNN).
+Las 30 corridas de la CNN se hicieron con \texttt{scripts/vm/run\_cnn\_vm.sh}, y \texttt{13\_comparar\_cnn.py} repite la decisión. Para la prueba:
+\texttt{TEST=1 python scripts/11\_tensores\_cnn.py} y \texttt{python scripts/14\_prueba.py}; la demo es \texttt{python scripts/15\_demo.py}. Los pesos del sistema congelado
+están en \texttt{modelos/cnn\_v2/}, y cada cifra de este informe está en \texttt{reports/metricas/}. Detalle en el \texttt{README.md}.
+\end{ojo}
+
+{\small
+\sloppy\textbf{Referencias.}
+[1] S. Deitsch, V. Christlein, S. Berger, C. Buerhop-Lutz, A. Maier, F. Gallwitz y C. Riess, «Automatic classification of defective photovoltaic module cells in
+electroluminescence images», \emph{Solar Energy}, vol. 185, pp. 455–468, 2019. ·
+[2] ZAE Bayern, «elpv-dataset», \url{github.com/zae-bayern/elpv-dataset}. Imágenes con licencia CC BY-NC-SA 4.0. ·
+[3] Y. Sato \emph{et al.}, «Three-dimensional multi-scale line filter for segmentation and visualization of curvilinear structures in medical images»,
+\emph{Medical Image Analysis}, vol. 2, n.º 2, pp. 143–168, 1998.
+}
+
+\end{document}

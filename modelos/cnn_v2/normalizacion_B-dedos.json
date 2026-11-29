@@ -1,0 +1,14 @@
+{
+ "variante": "B-dedos",
+ "media": [
+  0.748236894607544,
+  0.033232882618904114,
+  0.029065538197755814
+ ],
+ "sd": [
+  0.09310830384492874,
+  0.07798897475004196,
+  0.04497351497411728
+ ],
+ "nota": "media y sd por canal de las celdas de entrenamiento, como en scripts/12_cnn.py"
+}

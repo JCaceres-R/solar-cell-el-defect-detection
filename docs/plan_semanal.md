@@ -93,7 +93,11 @@ Detalle en [`entregas/avance_3/`](../entregas/avance_3/). **Decisión:** cierre 
 **Figuras:** `m1` mapas superpuestos (apoyo visual) · `c1` curvas de entrenamiento · `c2` ROC en validación A / B / original · `c3` tabla de los 4 criterios.
 **Mensaje:** "el preprocesamiento aporta X puntos de AUC; elegimos A o B por el criterio 3 y congelamos".
 
-### Semana 4 · Prueba → Avance 4
+### Semana 4 · Prueba → Avance 4 ✅
+
+Detalle en [`entregas/avance_4/`](../entregas/avance_4/). **Medición única** del sistema congelado en prueba (402 celdas, 7 paneles): AUC 0,844
+(IC95 0,80 – 0,88), mono 0,958, poly 0,740; línea base 0,804. En poly las sanas quedan cerca del umbral (41 falsos positivos); no se ajustó.
+Análisis de errores por etapa, resumen por panel y demo (`scripts/15_demo.py`). Hailo no se hizo.
 
 | Actividad | Detalle |
 |---|---|
@@ -102,7 +106,9 @@ Detalle en [`entregas/avance_3/`](../entregas/avance_3/). **Decisión:** cierre 
 | Aplicación | Recibe una celda con su tipo y muestra veredicto, etapas y mapa. Celdas de los paneles de prueba |
 | Si el tiempo alcanza | Cuatro niveles de etiqueta · resumen por panel · inferencia en Hailo |
 
-### Semana 5 · Cierre → Sustentación
+### Semana 5 · Cierre → Sustentación 🟡
+
+Informe y presentación finales en [`entregas/final/`](../entregas/final/). Falta: grabar el video de respaldo de la demo, ensayar y reproducir desde un clon limpio.
 
 - Informe final, que reúne las secciones de los cuatro avances.
 - Presentación final y demo en vivo, con video de respaldo.
