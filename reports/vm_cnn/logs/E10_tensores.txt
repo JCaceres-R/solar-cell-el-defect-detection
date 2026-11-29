@@ -1,0 +1,2 @@
+===== [2026-11-28T02:20:21Z] intento 1 (SIMD_SEGURO=0): .venv-linux/bin/python scripts/11_tensores_cnn.py
+2222 celdas (train, val) × 6 variantes en 209 s -> /home/estudiante/solar-cell/data/interim
