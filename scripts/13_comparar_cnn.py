@@ -25,7 +25,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score, roc_curve
+from sklearn.metrics import balanced_accuracy_score, confusion_matrix, f1_score, roc_auc_score, roc_curve
 
 from estilo import GRIS, TINTA, TINTA2, aplicar_estilo, guardar
 
@@ -88,6 +88,35 @@ else:
 dd = comp["B-dedos - B"]
 res["decision"] = {"metodo_busbars": eleccion, "motivo": motivo, "orden_criterio3": c,
                    "quitar_dedos": bool(dd["ic95"][0] > 0), "motivo_dedos": f"B-dedos - B: {dd['dif']:+.4f}, IC95 {dd['ic95']}"}
+
+# ---------------------------------------------------------------- apoyo (no cambia la decisión): sistema congelado y M17
+# El sistema congelado es la variante elegida (con dedos si la regla lo dice). Veredicto con umbral 0,5 sobre la predicción media.
+congelado = "B-dedos" if eleccion == "B" and res["decision"]["quitar_dedos"] else eleccion
+res["decision"]["sistema_congelado"] = congelado
+meta = pd.read_csv(os.path.join(RAIZ, "data", "metadatos.csv"), usecols=["idx", "panel_cod"]).set_index("idx")
+m17 = (meta.loc[base.idx, "panel_cod"] == "M17").values   # panel de validación sin busbars al frente (Avance 2)
+mono = (base.tipo == "mono").values
+GRUPOS = {"todas": np.ones(len(y), bool), "mono": mono, "poly": ~mono, "mono_sin_M17": mono & ~m17, "todas_sin_M17": ~m17}
+yh = pm[congelado] >= .5
+res["sistema_congelado"] = {g: {"n": int(s.sum()), "defectuosas": int(y[s].sum()), "auc": float(roc_auc_score(y[s], pm[congelado][s])),
+                                "f1_defectuosa": float(f1_score(y[s], yh[s])), "exactitud_balanceada": float(balanced_accuracy_score(y[s], yh[s])),
+                                "cm_2clases": confusion_matrix(y[s], yh[s], labels=[0, 1]).tolist()} for g, s in GRUPOS.items()}
+
+
+def diferencia_en(a, b, s, reps=2000):
+    """Como diferencia(), pero solo con las celdas de la máscara s."""
+    k_pos, k_neg = np.where(y & s)[0], np.where(~y & s)[0]; r = np.random.default_rng(0)
+    dd_ = [roc_auc_score(y[k], pm[a][k]) - roc_auc_score(y[k], pm[b][k])
+           for k in (np.concatenate([r.choice(k_pos, len(k_pos)), r.choice(k_neg, len(k_neg))]) for _ in range(reps))]
+    return {"dif": float(roc_auc_score(y[s], pm[a][s]) - roc_auc_score(y[s], pm[b][s])),
+            "ic95": [float(np.percentile(dd_, 2.5)), float(np.percentile(dd_, 97.5))]}
+
+
+res["sin_M17"] = {"n_M17": int(m17.sum()), "defectuosas_M17": int(y[m17].sum()),
+                  "ensamble": {v: {g: float(roc_auc_score(y[GRUPOS[g]], pm[v][GRUPOS[g]])) for g in ("mono_sin_M17", "todas_sin_M17")}
+                               for v in VARIANTES},
+                  "diferencias_todas_sin_M17": {f"{a} - {b}": diferencia_en(a, b, ~m17) for a, b in
+                                                [("B", "A-global"), ("B-dedos", "B"), ("B", "In"), ("B-dedos", "In")]}}
 json.dump(res, open(os.path.join(MET, "semana3_cnn.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print(json.dumps({"auc_media": {v: {t: round(res["variantes"][v][t]["auc"]["media"], 4) for t in TIPOS} for v in VARIANTES},
                   "auc_sd": {v: round(res["variantes"][v]["todas"]["auc"]["sd"], 4) for v in VARIANTES},
@@ -128,10 +157,13 @@ filas = []
 for v in ("A-global", "A-filas", "B"):
     a = res["variantes"][v]["todas"]["auc"]
     filas.append([NOMBRE[v], f"{cv[v]['c1']:.1f} %", f"{cv[v]['c2']:.1f} %", f"{a['media']:.3f} ± {a['sd']:.3f}", f"{tm[v]:.1f} ms"])
-fig, ax = plt.subplots(figsize=(10, 1.9)); ax.axis("off")
-tb = ax.table(cellText=filas, colLabels=["Método", "1 · Residual en busbar ↓", "2 · Cambio fuera ↓", "3 · AUC CNN (decide) ↑", "4 · Tiempo ↓"],
+fig, ax = plt.subplots(figsize=(10.5, 2.3)); ax.axis("off")
+tb = ax.table(cellText=filas, colLabels=["Método", "1 · Resto del\nbusbar ↓", "2 · Cambio\nfuera ↓", "3 · AUC de la CNN\n(decide) ↑",
+                                         "4 · Tiempo\npor celda ↓"],
+              colWidths=[.25, .17, .17, .24, .17],
               loc="center", cellLoc="center")
-tb.auto_set_font_size(False); tb.set_fontsize(9); tb.scale(1, 1.6)
+tb.auto_set_font_size(False); tb.set_fontsize(9); tb.scale(1, 1.7)
+for c_ in range(5): tb[0, c_].set_height(tb[0, c_].get_height() * 1.6)   # encabezados de dos líneas
 for (r_, c_), cell in tb.get_celld().items():
     cell.set_edgecolor(GRIS)
     if r_ == 0: cell.set_text_props(weight="bold", color=TINTA); cell.set_facecolor("#f1efe9")

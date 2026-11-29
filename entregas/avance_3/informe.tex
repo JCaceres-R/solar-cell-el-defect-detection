@@ -1,0 +1,340 @@
+% Avance 3 · Detección de celdas solares defectuosas en imágenes EL · PDI 2026-III
+% Compilar con XeLaTeX desde esta carpeta:  latexmk -xelatex informe.tex
+% Todas las figuras y cifras salen de los scripts del repo (ver la sección "Reproducir").
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage[a4paper,top=2cm,bottom=1.9cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx,multirow}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../../reports/figures/}{../comun/}}
+
+\definecolor{ud}{RGB}{128,57,61}
+\definecolor{udsoft}{RGB}{242,230,231}
+\definecolor{tinta}{RGB}{50,50,50}
+\definecolor{gris}{RGB}{120,120,120}
+\definecolor{okc}{RGB}{27,140,96}
+
+\captionsetup{font=small,labelfont={bf,color=ud},labelsep=period}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{3pt}
+\setlength{\intextsep}{6pt plus 2pt}
+\captionsetup{skip=3pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gris}Celdas solares defectuosas en imágenes EL}
+\fancyhead[R]{\small\color{gris}Avance 3 · PDI 2026-III}
+\fancyfoot[C]{\small\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{decision}[1]{enhanced,breakable,colback=udsoft,colframe=ud,boxrule=0.6pt,arc=1pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,coltitle=white,title={#1}}
+\newtcolorbox{ojo}[1]{enhanced,breakable,colback=white,colframe=ud,boxrule=0.6pt,arc=1pt,
+  borderline west={3pt}{0pt}{ud},left=8pt,right=6pt,top=4pt,bottom=4pt,
+  fontupper=\small,title={#1},fonttitle=\bfseries\small,coltitle=ud,colbacktitle=white,attach title to upper={\quad}}
+
+\newcommand{\hecho}{{\color{okc}$\checkmark$}}
+\newcommand{\cifra}[2]{\begin{minipage}[t]{0.235\textwidth}\centering{\color{ud}\fontsize{20}{22}\selectfont #1}\par\vspace{2pt}{\footnotesize #2}\end{minipage}}
+
+
+\begin{document}
+
+\begin{minipage}[c]{0.14\textwidth}\includegraphics[width=\linewidth]{logo.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.83\textwidth}
+  {\small\color{gris}Procesamiento Digital de Imágenes · Universidad Distrital Francisco José de Caldas}\par\vspace{3pt}
+  {\LARGE\color{ud}Avance 3 · Mapas, CNN y sistema congelado}\par\vspace{3pt}
+  {\large Detección de celdas solares defectuosas en imágenes de electroluminiscencia}\par\vspace{4pt}
+  {\small Joel Eduardo Reyes Barrios (20212005011) · Johan Sebastián Cáceres Rodríguez (20212005111) ·
+   Hosman Javier Nieto Cruz (20212005117)}\par
+  {\small\color{gris}Semana 3 del cronograma (23 – 29 de noviembre de 2026) · entregado el 29 de noviembre}
+\end{minipage}
+\vspace{6pt}
+{\color{ud}\rule{\textwidth}{0.8pt}}
+
+\section*{1 \quad Resumen}
+
+Construimos los dos mapas de la propuesta, el de grietas y el de zonas apagadas, y entrenamos la CNN con seis entradas distintas: la celda cruda, los mapas
+sin quitar los busbars, el notch (A-global y A-filas), el cierre (B) y el cierre más los dedos. Cada entrada se entrenó con cinco semillas, 30 corridas en total.
+Con el criterio 3, el AUC de la CNN en validación, elegimos el método de los busbars y congelamos el sistema.
+
+\vspace{4pt}
+\noindent
+\cifra{0,859}{AUC en validación del sistema congelado (B + dedos, media de 5 semillas). Línea base del Avance 1: 0,78}\hfill
+\cifra{+0,115}{AUC que aporta el preprocesamiento (B frente a la celda cruda; IC95 de 0,058 a 0,169)}\hfill
+\cifra{0,87 / 0,70}{AUC del mapa de grietas solo (Sato $\sigma$ 1-2), mono / poly}\hfill
+\cifra{30 · 37 h}{corridas de la CNN y horas de CPU en la máquina virtual}
+\vspace{6pt}
+
+\begin{decision}{Lo que decidimos}
+\begin{itemize}[leftmargin=12pt]
+  \item \textbf{Busbars: cierre (B).} En el criterio 3, B y A-global quedan empatados (diferencia +0,010, IC95 de $-0{,}014$ a 0,034). Desempatan los criterios
+        de apoyo 1, 2 y 4, y B gana los tres. A-filas queda por debajo de B.
+  \item \textbf{Dedos: se quitan ($1\times3$),} porque la regla lo dice: B + dedos supera a B por 0,021 (IC95 de 0,004 a 0,038). Es lo contrario de lo que propusimos en
+        el Avance 2, y la ventaja viene solo del panel M17 (§4.4).
+  \item \textbf{Sistema congelado:} mapas de la semana 3 + cierre B + dedos $1\times3$ + CNN v2, con el promedio de las 5 semillas. Etiqueta \texttt{sistema-congelado}.
+\end{itemize}
+\end{decision}
+
+\section*{2 \quad Avance frente al cronograma}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}c X >{\footnotesize}p{6.6cm}@{}}
+\toprule
+ & Actividad de la semana 3 (tabla 6 de la propuesta) & Dónde quedó \\
+\midrule
+\hecho & Mapa de grietas (Sato) y, en poly, prueba con Gabor & \texttt{src/mapas.py}, \texttt{scripts/10\_mapas.py} \\
+\hecho & Mapa de zonas apagadas (déficit $D$ y umbral) & \texttt{src/mapas.py}, \texttt{scripts/10\_mapas.py} \\
+\hecho & CNN con A, con B y con la imagen original & \texttt{scripts/11\_tensores\_cnn.py}, \texttt{12\_cnn.py} \\
+\hecho & Elección por el criterio 3 y congelación del sistema & \texttt{scripts/13\_comparar\_cnn.py} \\
+\midrule
++ & 5 semillas en vez de 3, red más densa, B con y sin dedos, mono con y sin M17 & \texttt{reports/metricas/semana3\_cnn.json} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La semana 3 está completa en su fecha. El conjunto de prueba sigue sin usarse.
+
+\section*{3 \quad Métodos}
+
+\paragraph{Mapa de zonas apagadas (ec. 5).} $D=\max\!\left(0,\,1-G_\sigma * I_c/\mathrm{med}(I_c)\right)$, con $\sigma=2$ px. Un píxel está apagado si $D$ supera un umbral por tipo:
+0,15 en mono y 0,40 en poly. Se eligió el de mayor AUC en entrenamiento entre los que marcan como mucho el 1\,\% del área de una celda sana. Sin esa regla, el
+umbral bajo pinta el grano oscuro de las poly sanas.
+
+\paragraph{Mapa de grietas (ec. 4).} Filtro de Sato a $\sigma$ = 1 y 2 px para líneas oscuras. Una cresta cuenta si supera mediana + $4\cdot$MAD de la celda y mide al menos
+30 px. Se compararon Sato a $\sigma$ 1-3 y dos bancos de Gabor ($\lambda$ = 6 y 8). El filtro de rectitud no ayudó, así que quedó apagado. Todo se ajustó en
+entrenamiento; ELPV no dice dónde está el defecto, así que se usan tres medidas indirectas: el AUC de una cifra del mapa, lo que marca en celdas sanas y la fracción de
+grietas sintéticas que encuentra.
+
+\paragraph{Entrada de la CNN.} Tres canales a $128\times128$: la celda limpia $I_c$, el déficit $D$ y la respuesta de Sato. Las seis variantes solo cambian cómo se
+obtiene $I_c$: \emph{original} (la celda cruda en los tres canales), \emph{In} (los mapas sin quitar busbars), A-global, A-filas, B y B + dedos $1\times3$.
+
+\paragraph{CNN v2.} Cinco bloques de dos convoluciones $3\times3$ con normalización por lotes, de 32, 64, 128, 192 y 256 filtros, y \emph{max pooling}. Después, la mitad
+del máximo más la mitad de la media espacial, y una cabeza $256\to64\to1$ con \emph{dropout} de 0,4 y 0,2: 1,89 M de parámetros. La plantilla de la propuesta tenía
+0,53 M. Igual que el trabajo original [1], la red predice la probabilidad de defecto (0, $1/3$, $2/3$ o 1) con error cuadrático ponderado por clase, y el veredicto usa
+el umbral 0,5. AdamW, \emph{one-cycle} hasta $3\cdot10^{-3}$, lotes de 32, 40 épocas, volteos y traslaciones de hasta 4 px, sin rotar 90°. Se guarda la época
+de menor error en validación y se predice con la imagen y sus dos volteos.
+
+\paragraph{Regla de decisión, fijada antes de ver los resultados.} Gana la variante de mayor AUC entre A-global, A-filas y B solo si el intervalo bootstrap del 95\,\%
+de su diferencia con la segunda no incluye el 0 (predicción media de las 5 semillas, 2.000 remuestreos por clase). Si lo incluye, deciden los criterios de apoyo de la
+semana 2. Los dedos se quitan solo si B + dedos supera a B con la misma regla.
+
+\paragraph{Dónde se entrenó.} En una máquina virtual Linux con 8 CPU y sin GPU (\texttt{scripts/vm/run\_cnn\_vm.sh}), unos 73 min por corrida. Todas las corridas
+usan la misma red, las mismas épocas y el mismo equipo.
+
+\section*{4 \quad Resultados}
+
+\subsection*{4.1 \quad Los mapas por sí solos}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{m1_mapas.png}
+\caption{Celda limpia, zonas apagadas y grietas en seis celdas de validación (fuera de M17): por tipo, una sana típica, una con grieta y una con zona apagada. Los
+mapas son apoyo visual y no se miden contra una anotación (§5.2 de la propuesta).}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l cc cc cc@{}}
+\toprule
+ & \multicolumn{2}{c}{AUC de una cifra} & \multicolumn{2}{c}{Marcado en sanas} & \multicolumn{2}{c}{Grieta sintética al 10 / 20\,\%} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & mono & poly & mono & poly & mono & poly \\
+\midrule
+\textbf{Sato $\sigma$ 1-2} (largo de grietas) & \textbf{0,865} & \textbf{0,702} & 61 px & 178 px & 94 / 96\,\% & 30 / 89\,\% \\
+Sato $\sigma$ 1-3 & 0,666 & 0,606 & 385 px & 102 px & 91 / 96\,\% & 9 / 43\,\% \\
+Gabor $\lambda$ 6 & 0,596 & 0,657 & 438 px & 120 px & 96 / 98\,\% & 29 / 86\,\% \\
+Gabor $\lambda$ 8 & 0,583 & 0,681 & 390 px & 18 px & 95 / 98\,\% & 15 / 46\,\% \\
+\midrule
+\textbf{Déficit} (área apagada, con la regla) & \textbf{0,762} & \textbf{0,691} & 0,4\,\% & 0,2\,\% & – & – \\
+Déficit sin la regla (umbral 0,1) & 0,811 & 0,565 & 1,7\,\% & 17\,\% & – & – \\
+\bottomrule
+\end{tabular}
+\caption{Validación. Marcado en sanas: largo medio de grietas o área apagada media en las celdas sanas. Grietas sintéticas: 160 celdas sanas, 70 px de largo.}
+\end{table}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Sato $\sigma$ 1-2 sigue siendo el mejor mapa de grietas.} Ni Gabor ni las escalas más gruesas lo mejoran.
+  \item \textbf{En poly, Sato sí confunde el grano con grietas.} En una poly sana responde unas 3,5 veces más fuerte que en una mono sana (percentil 99,5 en
+        entrenamiento), y una grieta tenue al 10\,\% de contraste solo se encuentra en el 30\,\% de las poly. Gabor no lo resuelve.
+  \item \textbf{La regla de la celda sana le cuesta algo a mono} (0,81 a 0,76) pero salva a poly (0,57 a 0,69), donde sin ella el mapa pinta el grano.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{m2_poly_granos.png}
+\caption{Una poly sana de validación, sin y con una grieta sintética al 20\,\%: lo que marcan Sato $\sigma$ 1-2 y Gabor $\lambda$ 8.}
+\end{figure}
+
+\subsection*{4.2 \quad La CNN con cada entrada}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l c cc c c@{}}
+\toprule
+ & AUC (media $\pm$ sd, 5 semillas) & mono & poly & AUC del promedio & Mejores épocas \\
+\midrule
+Celda cruda & 0,709 $\pm$ 0,043 & 0,697 & 0,721 & 0,723 & 18 – 37 \\
+Mapas sin quitar busbars (In) & 0,832 $\pm$ 0,006 & 0,874 & 0,802 & 0,849 & 28 – 39 \\
+A-global (notch) & 0,813 $\pm$ 0,037 & 0,826 & 0,804 & 0,828 & \textbf{4 – 20} \\
+A-filas (notch en filas) & 0,781 $\pm$ 0,027 & 0,769 & 0,848 & 0,795 & 11 – 36 \\
+B (cierre) & 0,824 $\pm$ 0,023 & 0,852 & 0,821 & 0,838 & 8 – 36 \\
+\textbf{B + dedos $1\times3$} & \textbf{0,843 $\pm$ 0,012} & 0,874 & 0,844 & \textbf{0,859} & 18 – 36 \\
+\bottomrule
+\end{tabular}
+\caption{Validación, 432 celdas (155 defectuosas). «AUC del promedio»: con la predicción media de las 5 semillas, que es lo que usa la regla.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{c1_entrenamiento.png}
+\caption{Entrenamiento, media de 5 semillas. La pérdida de validación de A-global sube después de la época 10: se sobreajusta pronto.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{c2_roc_val.png}
+\caption{ROC en validación con la predicción media de las 5 semillas.}
+\end{figure}
+
+\subsection*{4.3 \quad La decisión}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{c3_criterios.png}
+\caption{Los cuatro criterios de la tabla 3. Los criterios 1, 2 y 4 son los de la semana 2.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l r c l@{}}
+\toprule
+Comparación & Diferencia de AUC & IC95 & Lectura \\
+\midrule
+B $-$ A-global & +0,010 & $-0{,}014$ a 0,034 & empate en el criterio 3 \\
+A-global $-$ A-filas & +0,033 & 0,011 a 0,055 & A-filas queda fuera \\
+B + dedos $-$ B & +0,021 & 0,004 a 0,038 & se quitan los dedos \\
+B $-$ In (quitar los busbars) & $-0{,}011$ & $-0{,}051$ a 0,028 & sin diferencia \\
+In $-$ celda cruda (los mapas) & +0,126 & 0,078 a 0,174 & los mapas aportan \\
+B $-$ celda cruda & +0,115 & 0,058 a 0,169 & el preprocesamiento aporta \\
+\bottomrule
+\end{tabular}
+\caption{Diferencias con la predicción media de las 5 semillas, en las 432 celdas de validación.}
+\end{table}
+
+\textbf{El aporte está en los mapas.} Sobre todas las celdas de validación, quitar los busbars no mejora a los mapas sin quitarlos (B $-$ In). La ganancia frente a la celda
+cruda viene del déficit y de las crestas.
+
+\subsection*{4.4 \quad El panel M17 mueve dos conclusiones}
+
+M17 tiene 72 celdas mono de validación, sin busbars al frente y con solo 6 defectuosas (Avance 2). Pesa el 37,5\,\% de las mono. Como prometimos, mono se reporta
+también sin él:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l cccccc@{}}
+\toprule
+AUC del promedio & Cruda & In & A-global & A-filas & B & B + dedos \\
+\midrule
+Mono, con M17 (192) & 0,747 & \textbf{0,893} & 0,820 & 0,781 & 0,845 & 0,868 \\
+Mono, sin M17 (120) & 0,753 & 0,831 & 0,879 & 0,857 & 0,920 & \textbf{0,925} \\
+Todas, sin M17 (360) & 0,744 & 0,829 & 0,831 & 0,831 & \textbf{0,852} & \textbf{0,852} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Sin M17, quitar los busbars sí ayuda en mono:} B pasa de 0,831 (In) a 0,920. En el total sin M17, B $-$ In es +0,023 (IC95 de $-0{,}010$ a 0,055).
+        «In» parecía la mejor en mono por un panel que no tiene busbars.
+  \item \textbf{Sin M17 desaparece la ventaja de quitar los dedos:} B + dedos $-$ B es $-0{,}0003$ (IC95 de $-0{,}014$ a 0,014). Lo que la regla detectó es
+        cómo se ordenan las celdas de M17 frente a las de otros paneles, no una mejora para detectar defectos en celdas con rejilla.
+  \item Sin M17, B $-$ A-global es +0,021 (IC95 de $-0{,}001$ a 0,043): B sigue adelante, casi con significancia.
+\end{itemize}
+
+\subsection*{4.5 \quad El sistema congelado en validación}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l c ccc cc@{}}
+\toprule
+ & Celdas (defect.) & AUC & F1 defectuosa & Exact. balanceada & Falsos pos. & Falsos neg. \\
+\midrule
+Todas & 432 (155) & 0,859 & 0,730 & 0,789 & 40 & 43 \\
+Mono & 192 (80) & 0,868 & 0,789 & 0,822 & 9 & 22 \\
+Poly & 240 (75) & 0,864 & 0,675 & 0,766 & 31 & 21 \\
+Mono sin M17 & 120 (74) & 0,925 & 0,812 & 0,811 & 5 & 20 \\
+\bottomrule
+\end{tabular}
+\caption{Sistema congelado (B + dedos) en validación, con la predicción media de las 5 semillas y el umbral 0,5, que no se ajustó.}
+\end{table}
+
+\section*{5 \quad Decisiones y cambios respecto a la propuesta}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{4.4cm} X@{}}
+\toprule
+Decisión & Por qué \\
+\midrule
+Cierre (B) para los busbars & Empate en el criterio 3 con A-global; B gana los criterios 1, 2 y 4. \\
+\textbf{Se quitan los dedos} ($1\times3$) & Lo dice la regla fijada antes. Revierte la propuesta del Avance 2. La ventaja depende de M17 (§4.4), y lo dejamos dicho. \\
+\textbf{Red v2, más densa} (§4.5) & 1,89 M de parámetros en vez de 0,53 M. Es la misma para las seis variantes, así que la comparación no cambia. \\
+5 semillas en vez de 3 & Intervalos más estrechos para una regla que decide por intervalos. \\
+Entrenamiento en CPU, en una máquina virtual & Unas 37 h para las 30 corridas. Las cinco corridas de la red v1 que se hicieron antes se descartaron. \\
+Sato $\sigma$ 1-2; sin Gabor ni filtro de rectitud & Gabor era el plan B de la propuesta para poly; no separa mejor. \\
+Regla de la celda sana en el déficit & Sin ella el mapa de zonas apagadas de poly pinta el grano. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Sin cambios en el alcance.} La partición sigue congelada y el conjunto de prueba no se ha usado.
+
+\section*{6 \quad Problemas, límites y riesgos}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Las cifras de validación son optimistas.} Validación eligió la mejor época de cada corrida, los parámetros de los mapas y la variante ganadora. La cifra
+        honesta será la de prueba, en la semana 4.
+  \item \textbf{Los dedos se quitan por M17.} Respetamos la regla, pero en las celdas con rejilla quitar los dedos no cambia el AUC, y en la semana 2 vimos que debilita las
+        grietas verticales finas. Si la prueba también tiene paneles sin busbars, puede volver a pesar.
+  \item \textbf{A-global se sobreajusta pronto} (mejores épocas de 4 a 20). Con otro calendario de aprendizaje podría quedar distinto; no lo probamos.
+  \item \textbf{Poly sigue siendo lo más difícil:} F1 de 0,675 y 31 falsos positivos de 165 sanas. El grano se parece a una grieta.
+  \item \textbf{El tiempo:} 52 ms por celda en la CNN, en CPU y con tres pasadas por celda. Para la demo alcanza.
+\end{itemize}
+
+\section*{7 \quad Plan de la semana 4: prueba}
+
+\begin{enumerate}[leftmargin=16pt]
+  \item \textbf{Medición única en prueba} (402 celdas, 7 paneles) con el sistema congelado: matriz de confusión, AUC, F1 de defectuosa y exactitud balanceada, por mono y poly,
+        y con y sin paneles sin busbars si los hay. Es solo inferencia con los pesos de \texttt{modelos/cnn\_v2/}.
+  \item \textbf{Análisis de errores:} falsos positivos y negativos con sus mapas, y en qué etapa falla cada uno.
+  \item \textbf{Aplicación:} recibe una celda con su tipo y muestra el veredicto, las etapas y los mapas.
+\end{enumerate}
+
+\vspace{4pt}
+\begin{ojo}{Reproducir.}
+Desde la raíz del repo: \texttt{scripts/10\_mapas.py} ($\sim$4 min) y \texttt{scripts/11\_tensores\_cnn.py} ($\sim$2 min) con \texttt{requirements.txt}.
+Los entrenamientos se corrieron con \texttt{bash scripts/vm/run\_cnn\_vm.sh} en Linux, con \texttt{requirements-vm.txt}, y su registro está en
+\texttt{reports/vm\_cnn/RUN\_LOG.md}. \texttt{scripts/13\_comparar\_cnn.py} toma las 30 corridas, aplica la regla y genera c1 a c3 y
+\texttt{reports/metricas/semana3\_cnn.json}. Guía: \texttt{docs/ENTRENAR\_CNN\_EN\_VM.md}.
+\end{ojo}
+
+{\small
+\sloppy\textbf{Referencias.}
+[1] S. Deitsch \emph{et al.}, «Automatic classification of defective photovoltaic module cells in electroluminescence images», \emph{Solar Energy}, vol. 185,
+pp. 455–468, 2019. ·
+[2] ZAE Bayern, «elpv-dataset», \url{github.com/zae-bayern/elpv-dataset}. Imágenes con licencia CC BY-NC-SA 4.0.
+}
+
+\end{document}

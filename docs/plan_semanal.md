@@ -79,7 +79,9 @@ Detalle en [`entregas/avance_2/`](../entregas/avance_2/). Pendiente para la sema
 **Figuras:** `b1` espectro con los picos y H(u,v) · `b2` A-global, A-filas y B lado a lado · `b3` perfil por fila antes y después · `b4` grietas verticales antes y después de quitar dedos.
 **Mensaje:** "las dos técnicas quitan los busbars; esto es lo que cada una le hace al resto de la celda".
 
-### Semana 3 · Mapas y CNN → Avance 3
+### Semana 3 · Mapas y CNN → Avance 3 ✅
+
+Detalle en [`entregas/avance_3/`](../entregas/avance_3/). **Decisión:** cierre (B), por empate en el criterio 3 con A-global y desempate con los criterios 1, 2 y 4; **se quitan los dedos** (1×3), aunque la ventaja depende del panel M17. Sistema congelado: AUC 0,859 en validación. Falta la etiqueta `sistema-congelado`.
 
 | Actividad | Detalle |
 |---|---|

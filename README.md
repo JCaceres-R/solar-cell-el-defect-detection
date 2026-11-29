@@ -22,9 +22,9 @@ El procesamiento de imagen hace el trabajo pesado; la red es la última etapa. D
 |---|---|
 | F0 · Repositorio, entorno, dataset | ✅ |
 | F1 · EDA y partición train/val/test por panel | ✅ congelada en `data/particion.csv` |
-| F2 · Preprocesamiento (máscara, normalización, busbars, dedos) | 🟡 máscara v1 y normalización (semana 1); busbars y dedos medidos (semana 2, [`entregas/avance_2/`](entregas/avance_2/)); notch o cierre se decide en la semana 3 |
-| F3 · Mapa de defectos + características | 🟡 línea base medida en validación: AUC 0,78 (mono 0,84 · poly 0,71) |
-| F4 · CNN | ⬜ plantilla lista (`scripts/04_entrenar_cnn.py`); GPU probada (GTX 1650, ~7 s/época) |
+| F2 · Preprocesamiento (máscara, normalización, busbars, dedos) | ✅ cierre morfológico (B) para los busbars y cierre 1×3 para los dedos, elegidos por el AUC de la CNN (semana 3, [`entregas/avance_3/`](entregas/avance_3/)) |
+| F3 · Mapa de defectos + características | ✅ zonas apagadas (déficit) y grietas (Sato σ 1-2), `src/mapas.py`; línea base (logística) en validación: AUC 0,78 |
+| F4 · CNN | ✅ red v2, 6 variantes × 5 semillas entrenadas en una VM ([`docs/ENTRENAR_CNN_EN_VM.md`](docs/ENTRENAR_CNN_EN_VM.md)); **sistema congelado**: AUC 0,859 en validación, pesos en `modelos/cnn_v2/` |
 | F5 · Evaluación en test, errores, informe, demo | ⬜ |
 
 - Propuesta aprobada: [`Informe_Propuesta_Celdas_EL.pdf`](Informe_Propuesta_Celdas_EL.pdf).
@@ -53,22 +53,33 @@ El procesamiento de imagen hace el trabajo pesado; la red es la última etapa. D
 ├── notebooks/
 │   └── 01_EDA.ipynb           análisis exploratorio completo (ejecutado, con salidas)
 ├── reports/
-│   ├── figures/               e* = EDA · p* = partición · f* = pipeline · n* = máscara y normalización
-│   └── metricas/              (se crea al evaluar) JSON con métricas
+│   ├── figures/               e* EDA · p* partición · f* pipeline · n* máscara · b* busbars · m* mapas · c* CNN
+│   ├── metricas/              JSON con métricas (semanaN_*.json) y cnn/ (una por corrida)
+│   └── vm_cnn/                registro de la corrida de la CNN en la VM
+├── modelos/cnn_v2/            pesos del sistema congelado (B y B + dedos, 5 semillas) para la semana 4
 ├── scripts/                   se corren en orden desde la raíz del repo
 │   ├── 00_crear_particion.py      metadatos + partición + figuras p*
 │   ├── 01_preprocesar_todo.py     pipeline sobre todas las celdas → data/interim/
 │   ├── 02_evaluar_caracteristicas.py  AUC por característica + logística (train → val)
 │   ├── 03_figuras_pipeline.py     figura paso a paso + errores en val
 │   ├── 04_entrenar_cnn.py         CNN (en máquina con GPU / Colab)
-│   └── 05_medir_mascara_normalizacion.py  semana 1: máscara v1, normalización y atajo de exposición (figuras n*)
+│   ├── 05_medir_mascara_normalizacion.py  semana 1: máscara v1, normalización y atajo de exposición (figuras n*)
+│   ├── 06 … 09                    semana 2: anatomía de la celda, busbars (notch y cierre), página web, dedos (figuras b*)
+│   ├── 10_mapas.py                semana 3: mapas de grietas y zonas apagadas (figuras m*)
+│   ├── 11_tensores_cnn.py         entrada de la CNN por variante → data/interim/
+│   ├── 12_cnn.py                  CNN v2, una variante y una semilla (o `todas`)
+│   ├── 13_comparar_cnn.py         regla de decisión (criterio 3), figuras c* y semana3_cnn.json
+│   └── vm/run_cnn_vm.sh           corrida completa de la semana 3 en la VM Linux (solo CPU)
 ├── src/
 │   ├── datos.py               carga, metadatos, reconstrucción de paneles, gemelos
 │   ├── particion.py           partición por grupos, similitud entre celdas/paneles, fuga
 │   ├── preproc.py             pipeline de preprocesamiento (línea base)
+│   ├── busbars.py             detección v2 de busbars, notch y cierre
+│   ├── mapas.py               mapas de la semana 3 y entrada de la CNN
 │   └── estilo.py              colores y estilo común de figuras
 ├── requirements.txt           dependencias (versiones exactas probadas)
-└── requirements-cnn.txt       + torch/torchvision para la fase 4
+├── requirements-cnn.txt       + torch/torchvision para la fase 4
+└── requirements-vm.txt        entorno de la VM Linux (Python 3.10, solo CPU)
 ```
 
 ## Cómo reproducir
@@ -89,7 +100,11 @@ python scripts/03_figuras_pipeline.py
 python scripts/05_medir_mascara_normalizacion.py   # ~1 min · solo train y val
 ```
 
-Fase 4, en la máquina con GPU o en Colab:
+Semana 3: `python scripts/10_mapas.py` (~4 min). Las 30 corridas de la CNN (unas 37 h en CPU) se corren con
+`bash scripts/vm/run_cnn_vm.sh` en Linux; la guía está en [`docs/ENTRENAR_CNN_EN_VM.md`](docs/ENTRENAR_CNN_EN_VM.md). Con sus
+resultados, `python scripts/13_comparar_cnn.py` repite la decisión.
+
+Plantilla original de la fase 4, en la máquina con GPU o en Colab:
 
 ```bash
 pip install -r requirements-cnn.txt    # instalar torch según la CUDA de esa máquina

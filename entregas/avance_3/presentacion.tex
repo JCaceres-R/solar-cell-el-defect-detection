@@ -1,0 +1,355 @@
+% Avance 3 · Detección de celdas solares defectuosas en imágenes EL · PDI 2026-III
+% Compilar desde esta carpeta:  latexmk -pdf presentacion.tex
+% Mismo estilo que la presentación de la propuesta. Figuras: reports/figures (generadas por los scripts).
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\graphicspath{{../../reports/figures/}{../comun/}}
+
+% ------------------------------------------------------------------ estilo (igual a la propuesta)
+\definecolor{ud}{RGB}{128,57,61}
+\definecolor{udsoft}{RGB}{242,230,231}
+\definecolor{tinta}{RGB}{64,64,64}
+\definecolor{gris}{RGB}{120,120,120}
+\definecolor{caja}{RGB}{244,244,244}
+\definecolor{okc}{RGB}{27,140,96}
+
+\usefonttheme{serif}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=tinta}
+\setbeamercolor{structure}{fg=ud}
+\setbeamercolor{alerted text}{fg=ud}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\small}
+
+\setbeamertemplate{frametitle}{%
+  \vskip0.25cm
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=-0.15cm]{frametitle}%
+    \begin{minipage}[c]{1.75cm}\centering\includegraphics[height=1.15cm]{logo.png}\end{minipage}%
+    \hspace{0.35cm}%
+    \begin{minipage}[c]{0.78\paperwidth}
+      {\usebeamerfont{frametitle}\color{ud}\insertframetitle}\par
+      {\usebeamerfont{framesubtitle}\mdseries\color{ud}\insertframesubtitle}
+    \end{minipage}%
+  \end{beamercolorbox}%
+  \vskip0.1cm
+}
+\setbeamertemplate{footline}{%
+  \hspace{0.45cm}{\color{gris}\scriptsize Avance 3 · Semana 3}\hfill{\color{gris}\scriptsize\insertframenumber}\hspace{0.45cm}\vspace{0.35cm}}
+\setbeamertemplate{itemize item}{\color{ud}\raisebox{0.15ex}{\small$\bullet$}}
+\setbeamertemplate{enumerate item}{\color{ud}\insertenumlabel.}
+\setlength{\leftmargini}{1.4em}
+
+\newcommand{\hecho}{{\color{okc}$\checkmark$}}
+\newcommand{\cab}[1]{{\color{ud}\bfseries #1}\par\vspace{-2pt}{\color{ud}\rule{\linewidth}{0.4pt}}\par\vspace{2pt}}
+% Recuadro con una cifra grande
+\newcommand{\cifra}[3]{%
+  \begin{tikzpicture}[baseline=(n.north)]\node(n)[draw=gray!45,fill=caja,rounded corners=1.5pt,minimum width=#1,minimum height=2.7cm,
+     text width=#1-0.4cm,align=center,inner sep=5pt,anchor=north]{\parbox[t][2.35cm][t]{\dimexpr#1-0.4cm\relax}{\centering\rule{0pt}{0.45cm}{\color{ud}\fontsize{16}{19}\selectfont\mbox{#2}}\par\vspace{6pt}{\scriptsize #3\par}}};\end{tikzpicture}}
+
+\title{Avance 3 · Mapas, CNN y sistema congelado}
+\date{29 de noviembre de 2026}
+
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south east,inner sep=0] at ([xshift=-0.2cm]current page.south east)
+      {\includegraphics[height=0.97\paperheight]{edificio.png}};
+    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+      {\includegraphics[height=1.3cm]{logo.png}};
+  \end{tikzpicture}%
+  \hbox{}\par\vspace{1.75cm}
+  \begin{minipage}{0.6\textwidth}
+    {\color{gris}\small AVANCE 3 · SEMANA 3 (23 – 29 DE NOVIEMBRE)}\par\vspace{0.2cm}
+    {\color{ud}\Large\textsc{Mapas, CNN\\ y sistema congelado}}\par\vspace{0.3cm}
+    {\color{ud}Detección de celdas solares defectuosas\\ en imágenes de electroluminiscencia\\ Procesamiento Digital de Imágenes · UD}\par\vspace{0.25cm}
+    \small
+    \begin{tabular}{@{}l@{\hspace{1.2em}}r@{}}
+      Joel Eduardo Reyes Barrios & 20212005011\\
+      Johan Sebastián Cáceres Rodríguez & 20212005111\\
+      Hosman Javier Nieto Cruz & 20212005117
+    \end{tabular}\par\vspace{0.3cm}
+    29 de noviembre de 2026
+  \end{minipage}
+}
+
+\begin{document}
+
+\begin{frame}[plain,t]
+  \titlepage
+\end{frame}
+
+\begin{frame}{La semana 3 en una diapositiva}{1 · Resumen}
+  Mapas, CNN con seis entradas y cinco semillas, y la elección entre notch y cierre.
+  \vspace{0.15cm}
+
+  \centering
+  \cifra{3.2cm}{0,859}{AUC en validación del sistema congelado (línea base del Avance 1: 0,78)}\hfill
+  \cifra{3.2cm}{+0,115}{AUC que aporta el preprocesamiento frente a la celda cruda}\hfill
+  \cifra{3.2cm}{0,87 / 0,70}{AUC del mapa de grietas solo, mono / poly}\hfill
+  \cifra{3.2cm}{30 · 37 h}{corridas de la CNN y horas de CPU en la máquina virtual}
+
+  \vspace{0.15cm}
+  \raggedright\small
+  \begin{itemize}
+    \item \textbf{Busbars: cierre (B).} Empata con el notch en el criterio 3 y gana los tres criterios de apoyo.
+    \item \textbf{Dedos: se quitan,} porque lo dice la regla. La ventaja viene solo del panel M17.
+    \item \textbf{Congelado:} mapas + B + dedos $1\times3$ + CNN v2 (5 semillas).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Semana 3: completa en su fecha}{2 · Avance frente al cronograma}
+  \small
+  \begin{tabular}{@{}c p{7.4cm} p{5.6cm}@{}}
+    \toprule
+    & Actividad (tabla 6 de la propuesta) & Dónde quedó \\
+    \midrule
+    \hecho & Mapa de grietas (Sato) y prueba con Gabor en poly & \texttt{src/mapas.py}, \texttt{scripts/10\_\ldots} \\
+    \hecho & Mapa de zonas apagadas (déficit $D$) & \texttt{src/mapas.py} \\
+    \hecho & CNN con A, con B y con la imagen original & \texttt{scripts/11\_\ldots}, \texttt{12\_\ldots} \\
+    \hecho & Elección por el criterio 3 y congelación & \texttt{scripts/13\_\ldots} \\
+    \midrule
+    {\color{ud}+} & 5 semillas, red más densa, B con y sin dedos, sin M17 & \texttt{semana3\_cnn.json} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.45cm}
+  \begin{tikzpicture}[x=2.75cm]
+    \foreach \i/\t in {1/Datos,2/Busbars,3/CNN,4/Prueba,5/Cierre} {
+      \ifnum\i<4 \fill[ud] (\i-1,0) rectangle (\i-0.04,0.18); \else \fill[gray!30] (\i-1,0) rectangle (\i-0.04,0.18); \fi
+      \node[anchor=north west,font=\footnotesize] at (\i-1,-0.05) {\textbf{S\i} · \t};
+    }
+    \draw[ud,very thick,dashed] (2.98,-0.55) -- (2.98,0.45) node[above,font=\scriptsize\bfseries,ud] {hoy};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Los dos mapas}{3 · Métodos · Mapas (apoyo visual, no se miden)}
+  \centering
+  \includegraphics[height=0.6\textheight]{m1_mapas.png}
+
+  \raggedright\footnotesize
+  \textbf{Zonas apagadas:} $D=\max(0,\,1-G_\sigma * I_c/\mathrm{med}(I_c))$, $\sigma=2$ px; umbral 0,15 en mono y 0,40 en poly, el mejor de los que marcan $\le$1\,\% de una celda sana.
+  \textbf{Grietas:} Sato a $\sigma$ 1 y 2 px, umbral mediana + 4 MAD y largo $\ge$ 30 px. Todo se ajustó en entrenamiento.
+\end{frame}
+
+\begin{frame}{Qué tan bien separa cada mapa}{4 · Resultados · Mapas en validación}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}l cc cc@{}}
+        \toprule
+        & \multicolumn{2}{c}{AUC} & \multicolumn{2}{c}{Grieta al 10\,\%} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+        & mono & poly & mono & poly \\
+        \midrule
+        \textbf{Sato $\sigma$ 1-2} & \textbf{\color{ud}0,865} & \textbf{\color{ud}0,702} & 94\,\% & 30\,\% \\
+        Sato $\sigma$ 1-3 & 0,666 & 0,606 & 91\,\% & 9\,\% \\
+        Gabor $\lambda$ 6 & 0,596 & 0,657 & 96\,\% & 29\,\% \\
+        Gabor $\lambda$ 8 & 0,583 & 0,681 & 95\,\% & 15\,\% \\
+        \midrule
+        \textbf{Déficit} (con regla) & \textbf{0,762} & \textbf{0,691} & – & – \\
+        Déficit sin regla & 0,811 & 0,565 & – & – \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Sato $\sigma$ 1-2 sigue siendo el mejor. Gabor, el plan B de la propuesta para poly, no lo mejora.
+        \item \textbf{En poly el grano parece grieta:} Sato responde unas 3,5 veces más fuerte en una poly sana que en una mono sana.
+        \item Sin la regla de la celda sana, el déficit de poly pinta el grano (0,57).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.2cm}
+  \centering
+  \includegraphics[width=0.76\textwidth]{m2_poly_granos.png}
+\end{frame}
+
+\begin{frame}{La CNN: seis entradas, una sola red}{3 · Métodos · CNN}
+  \begin{columns}[t]
+    \begin{column}{0.47\textwidth}
+      \cab{Entrada: 3 canales a $128\times128$}
+      \footnotesize Celda limpia $I_c$, déficit $D$ y respuesta de Sato. Solo cambia cómo se limpia $I_c$:
+      \begin{itemize}
+        \item \textbf{Celda cruda} (sin preprocesar)
+        \item \textbf{In}: mapas sin quitar busbars
+        \item \textbf{A-global}, \textbf{A-filas} (notch) y \textbf{B} (cierre)
+        \item \textbf{B + dedos} $1\times3$
+      \end{itemize}
+      \vspace{0.15cm}
+      \cab{Regla, fijada antes de ver resultados}
+      \footnotesize Gana la de mayor AUC entre A-global, A-filas y B solo si el IC95 bootstrap de la diferencia no incluye el 0. Si lo incluye,
+      desempatan los criterios 1, 2 y 4 de la semana 2.
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \cab{Red v2, más densa}
+      \footnotesize 5 bloques de 2 convoluciones $3\times3$ (32 a 256 filtros) y cabeza $256\to64\to1$: \textbf{1,89 M} de parámetros (la plantilla tenía 0,53 M).
+      Predice la probabilidad de defecto con error cuadrático ponderado por clase; veredicto con umbral 0,5.
+      \vspace{0.15cm}
+
+      \cab{Entrenamiento}
+      \footnotesize AdamW, \emph{one-cycle}, 40 épocas, volteos y traslaciones. Se guarda la época de menor error en validación.
+      \textbf{6 variantes $\times$ 5 semillas = 30 corridas}, en una máquina virtual con 8 CPU: unos 73 min cada una.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La CNN con cada entrada}{4 · Resultados · Validación, 432 celdas}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}l c c@{}}
+        \toprule
+        & AUC (5 semillas) & Promedio \\
+        \midrule
+        Celda cruda & 0,709 $\pm$ 0,043 & 0,723 \\
+        In (con busbars) & 0,832 $\pm$ 0,006 & 0,849 \\
+        A-global & 0,813 $\pm$ 0,037 & 0,828 \\
+        A-filas & 0,781 $\pm$ 0,027 & 0,795 \\
+        B (cierre) & 0,824 $\pm$ 0,023 & 0,838 \\
+        \textbf{B + dedos} & \textbf{\color{ud}0,843 $\pm$ 0,012} & \textbf{\color{ud}0,859} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.2cm}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{El preprocesamiento aporta $+$0,115} frente a la celda cruda.
+        \item Ese aporte viene de los mapas: sobre todas las celdas, B no supera a In.
+        \item A-global se sobreajusta pronto (mejores épocas de 4 a 20).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \includegraphics[width=\linewidth]{c2_roc_val.png}
+
+      \vspace{0.1cm}
+      \includegraphics[width=\linewidth]{c1_entrenamiento.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La decisión: cierre (B)}{4 · Resultados · Criterio 3 y desempate}
+  \centering
+  \includegraphics[width=0.78\textwidth]{c3_criterios.png}
+
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{tabular}{@{}l r c l@{}}
+    \toprule
+    Comparación & Diferencia & IC95 & Lectura \\
+    \midrule
+    B $-$ A-global & $+$0,010 & $-$0,014 a 0,034 & \textbf{empate}; B gana 1, 2 y 4 \\
+    A-global $-$ A-filas & $+$0,033 & 0,011 a 0,055 & A-filas queda fuera \\
+    B + dedos $-$ B & $+$0,021 & 0,004 a 0,038 & \textbf{se quitan los dedos} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{El panel M17 mueve dos conclusiones}{4 · Resultados · Mono con y sin M17}
+  \small
+  M17: 72 celdas mono de validación, \textbf{sin busbars} al frente y con solo 6 defectuosas. Es el 37,5\,\% de las mono.
+  \vspace{0.2cm}
+
+  \centering\footnotesize
+  \begin{tabular}{@{}l cccccc@{}}
+    \toprule
+    AUC del promedio & Cruda & In & A-global & A-filas & B & B + dedos \\
+    \midrule
+    Mono, con M17 & 0,747 & \textbf{0,893} & 0,820 & 0,781 & 0,845 & 0,868 \\
+    Mono, sin M17 & 0,753 & 0,831 & 0,879 & 0,857 & 0,920 & \textbf{\color{ud}0,925} \\
+    Todas, sin M17 & 0,744 & 0,829 & 0,831 & 0,831 & \textbf{0,852} & \textbf{0,852} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3cm}
+  \raggedright\small
+  \begin{itemize}
+    \item \textbf{Sin M17, quitar los busbars sí ayuda en mono:} de 0,831 (In) a 0,920 (B).
+    \item \textbf{Sin M17, quitar los dedos no cambia nada:} B + dedos $-$ B $=-$0,0003 (IC95 $\pm$0,014).
+          La regla premió cómo se ordenan las celdas de M17 frente a las de otros paneles.
+    \item Respetamos la regla fijada antes, y dejamos dicho de dónde sale la ventaja.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{El sistema congelado en validación}{4 · Resultados · B + dedos, umbral 0,5}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l c c c c c c@{}}
+    \toprule
+    & Celdas (defect.) & AUC & F1 defect. & Exact. bal. & F. pos. & F. neg. \\
+    \midrule
+    Todas & 432 (155) & \textbf{0,859} & 0,730 & 0,789 & 40 & 43 \\
+    Mono & 192 (80) & 0,868 & 0,789 & 0,822 & 9 & 22 \\
+    Poly & 240 (75) & 0,864 & 0,675 & 0,766 & 31 & 21 \\
+    Mono sin M17 & 120 (74) & 0,925 & 0,812 & 0,811 & 5 & 20 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4cm}
+  \raggedright
+  \begin{itemize}
+    \item \textbf{Son cifras optimistas:} validación eligió la época, los parámetros de los mapas y la variante. La cifra honesta es la de prueba (semana 4).
+    \item Poly sigue siendo lo más difícil: 31 falsos positivos de 165 sanas. El grano se parece a una grieta.
+    \item En mono se escapan defectuosas (22 falsos negativos): el umbral 0,5 no se ajustó.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Decisiones, riesgos y semana 4}{5 · Decisiones · 6 · Riesgos · 7 · Plan}
+  \begin{columns}[t]
+    \begin{column}{0.31\textwidth}
+      \cab{Decidimos}
+      \footnotesize
+      \begin{itemize}
+        \item Cierre (B) para los busbars.
+        \item Se quitan los dedos ($1\times3$): revierte la propuesta del Avance 2.
+        \item Red v2 más densa y 5 semillas.
+        \item Sato $\sigma$ 1-2, sin Gabor.
+      \end{itemize}
+      {\color{ud}\bfseries Sin cambios al alcance.} La prueba no se ha usado.
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \cab{Vigilamos}
+      \footnotesize
+      \begin{itemize}
+        \item Validación es optimista.
+        \item La ventaja de quitar los dedos depende de M17; si la prueba tiene paneles sin busbars, puede volver a pesar.
+        \item Grano de poly.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \cab{Semana 4}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Medición única en prueba} (402 celdas): matriz de confusión, AUC, F1 y exactitud balanceada, mono y poly.
+        \item Análisis de errores con sus mapas.
+        \item Aplicación de demostración.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.25cm}
+  \footnotesize\textbf{Reproducir:} \texttt{scripts/10} a \texttt{13}; entrenamientos con \texttt{scripts/vm/run\_cnn\_vm.sh} (registro en \texttt{reports/vm\_cnn/}).
+\end{frame}
+
+{\setbeamercolor{background canvas}{bg=ud}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+      {\includegraphics[height=1.15cm]{logo_blanco.png}};
+  \end{tikzpicture}
+  \centering\color{white}
+  \vspace{1.2cm}
+  {\Huge Preguntas}\par\vspace{0.4cm}
+  {\large\itshape Cifras: \texttt{reports/metricas/semana3\_*.json}}\par\vspace{0.8cm}
+  {\footnotesize S. Deitsch \emph{et al.}, «Automatic classification of defective photovoltaic module cells in electroluminescence images»,
+  \emph{Solar Energy}, vol. 185, 2019. · Imágenes ELPV, CC BY-NC-SA 4.0.}
+\end{frame}}
+
+\end{document}
