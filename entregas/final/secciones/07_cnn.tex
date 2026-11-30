@@ -1,0 +1,196 @@
+% ==================================================================
+\section{La red y la elección del método}\label{sec:cnn}
+
+\subsection{Entrada}\avance{Avance 3}
+
+La red recibe tres canales de $128\times128$ px, reducidos con interpolación por área desde $300\times300$:
+\begin{enumerate}[leftmargin=16pt]
+  \item la celda limpia $I_c$, dividida por 1,2;
+  \item el déficit $D$ (ecuación~\ref{eq:deficit});
+  \item la respuesta de Sato $R$, dividida por 0,15.
+\end{enumerate}
+Cada canal se recorta a $[0,1]$ con su escala fija y se guarda en 8 bits. Antes de entrar a la red se resta la media y se divide por la desviación de cada canal,
+calculadas solo con entrenamiento.
+
+\subsection{Arquitectura}\avance{Avance 3}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l l c@{}}
+\toprule
+Capa & Detalle & Salida \\
+\midrule
+Entrada & $I_c$, $D$, $R$ & $3\times128\times128$ \\
+Bloque 1 & 2 × (conv $3\times3$, 32 filtros, normalización por lotes, ReLU), \emph{max pooling} $2\times2$ & $32\times64\times64$ \\
+Bloque 2 & ídem, 64 filtros & $64\times32\times32$ \\
+Bloque 3 & ídem, 128 filtros & $128\times16\times16$ \\
+Bloque 4 & ídem, 192 filtros & $192\times8\times8$ \\
+Bloque 5 & ídem, 256 filtros & $256\times4\times4$ \\
+Agrupación & $\tfrac12$ máximo espacial + $\tfrac12$ media espacial & 256 \\
+Cabeza & \emph{dropout} 0,4 · densa $256\to64$ · ReLU · \emph{dropout} 0,2 · densa $64\to1$ · sigmoide & 1 \\
+\midrule
+\multicolumn{2}{@{}l}{Parámetros entrenables} & 1.890.913 \\
+\bottomrule
+\end{tabular}
+\caption{Red v2. La agrupación mezcla máximo y media: el máximo responde a un defecto pequeño y la media, a uno extenso.}
+\end{table}
+
+La plantilla de la propuesta tenía cuatro bloques (24 a 160 filtros) y unos 0,53 M de parámetros. En la semana 3 se cambió por esta red v2, más densa, antes de entrenar
+las variantes. Es la misma para todas, así que no altera la comparación; las cinco corridas que se habían hecho con la v1 se descartaron.
+
+\subsection{Entrenamiento}\avance{Avance 3}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.6cm} X@{}}
+\toprule
+Objetivo & La probabilidad de defecto de ELPV (0, $1/3$, $2/3$ o 1), como en [1], con error cuadrático. Veredicto: defectuosa si la salida es al menos 0,5 \\
+Pesos por clase & Inversos a la frecuencia de cada uno de los cuatro niveles en entrenamiento \\
+Optimizador & AdamW [7], tasa $2\cdot10^{-3}$, \emph{weight decay} $10^{-3}$, calendario \emph{one-cycle} [11] con máximo $3\cdot10^{-3}$ \\
+Épocas y lotes & 40 épocas, lotes de 32 \\
+Aumento & Volteo horizontal y vertical, traslación de hasta 4 px. Sin rotaciones de 90°, porque los busbars siempre son horizontales \\
+Época elegida & La de menor error cuadrático en validación; la misma regla para todas las variantes \\
+Predicción & Media de la imagen y sus dos volteos; el sistema final promedia además las 5 semillas \\
+\bottomrule
+\end{tabularx}
+\caption{Configuración de entrenamiento, igual para todas las variantes.}
+\end{table}
+
+\subsection{Seis entradas para medir cada aporte}\avance{Avance 3}
+
+Para comparar el notch con el cierre y medir cuánto aporta el preprocesamiento (OE4), la misma red se entrenó con seis entradas que solo cambian en cómo se obtiene $I_c$:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Variante & Entrada \\
+\midrule
+Celda cruda & La celda original, repetida en los tres canales: la red sin preprocesamiento \\
+In & $[I_n, D, R]$ sin quitar los busbars: cuánto aportan los mapas por sí solos \\
+A-global & $[I_c, D, R]$ con el notch en toda la celda \\
+A-filas & $[I_c, D, R]$ con el notch solo en las filas de busbar \\
+B & $[I_c, D, R]$ con el cierre vertical \\
+B + dedos & como B, más el cierre horizontal $1\times3$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Cada variante se entrenó con 5 semillas: 30 corridas de unos 73 min en la máquina virtual.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{c1_entrenamiento.png}
+\caption{Entrenamiento, media de 5 semillas por variante. La pérdida de validación de A-global sube después de la época 10: se sobreajusta pronto.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}l c cc c c@{}}
+\toprule
+ & AUC (media $\pm$ sd, 5 semillas) & mono & poly & AUC del promedio & Mejores épocas \\
+\midrule
+Celda cruda & 0,709 $\pm$ 0,043 & 0,747 & 0,724 & 0,723 & 18 – 37 \\
+Mapas sin quitar busbars (In) & 0,832 $\pm$ 0,006 & 0,893 & 0,816 & 0,849 & 28 – 39 \\
+A-global (notch) & 0,813 $\pm$ 0,037 & 0,820 & 0,825 & 0,828 & 4 – 20 \\
+A-filas (notch en filas) & 0,781 $\pm$ 0,027 & 0,781 & 0,877 & 0,795 & 11 – 36 \\
+B (cierre) & 0,824 $\pm$ 0,023 & 0,845 & 0,853 & 0,838 & 8 – 36 \\
+\textbf{B + dedos $1\times3$} & \textbf{0,843 $\pm$ 0,012} & 0,868 & 0,864 & \textbf{0,859} & 18 – 36 \\
+\bottomrule
+\end{tabular}
+\caption{Validación, 432 celdas (155 defectuosas). Mono, poly y «AUC del promedio» usan la predicción media de las 5 semillas, que es lo que usa la regla.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{c2_roc_val.png}
+\caption{ROC en validación con la predicción media de las 5 semillas.}
+\end{figure}
+
+\subsection{La regla de decisión}\avance{Avance 3}
+
+Escrita antes de ver los resultados, a partir de la tabla 3 de la propuesta:
+\begin{enumerate}[leftmargin=16pt]
+  \item \textbf{Criterio 3 (decide):} gana la variante de mayor AUC medio entre A-global, A-filas y B, \emph{solo si} el IC95 bootstrap de su diferencia con la segunda
+        no incluye el cero (predicción media de las 5 semillas, 2.000 remuestreos por clase).
+  \item Si lo incluye, es un empate en el criterio 3, y deciden los criterios de apoyo 1, 2 y 4: gana la que más de ellos gane.
+  \item Los dedos se quitan solo si B + dedos supera a B con la misma regla.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l r c l@{}}
+\toprule
+Comparación & Diferencia de AUC & IC95 & Lectura \\
+\midrule
+B $-$ A-global & +0,010 & $-0{,}014$ a 0,034 & empate en el criterio 3 \\
+A-global $-$ A-filas & +0,033 & 0,011 a 0,055 & A-filas queda fuera \\
+B + dedos $-$ B & +0,021 & 0,004 a 0,038 & se quitan los dedos \\
+B $-$ In (quitar los busbars) & $-0{,}011$ & $-0{,}051$ a 0,028 & sin diferencia \\
+In $-$ celda cruda (los mapas) & +0,126 & 0,078 a 0,174 & los mapas aportan \\
+B $-$ celda cruda & +0,115 & 0,058 a 0,169 & el preprocesamiento aporta \\
+\bottomrule
+\end{tabular}
+\caption{Diferencias de AUC con la predicción media de las 5 semillas, en las 432 celdas de validación.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{c3_criterios.png}
+\caption{Los cuatro criterios de la tabla 3. El cierre (B) gana los tres de apoyo y empata en el que decide.}
+\end{figure}
+
+\begin{decision}{La decisión}
+\begin{itemize}[leftmargin=12pt]
+  \item \textbf{Busbars: cierre (B).} B y A-global empatan en el criterio 3; B gana los criterios 1, 2 y 4.
+  \item \textbf{Dedos: se quitan ($1\times3$),} porque B + dedos supera a B con la regla. Revierte la propuesta del Avance 2, y la sección siguiente muestra de dónde
+        viene la ventaja.
+  \item \textbf{Sistema congelado:} mapas + cierre B + dedos $1\times3$ + red v2, con la media de las 5 semillas y umbral 0,5. Quedó registrado en el commit del
+        Avance 3 del repositorio, antes de abrir la prueba.
+\end{itemize}
+\end{decision}
+
+\textbf{El aporte está en los mapas.} Sobre todas las celdas de validación, quitar los busbars no mejora a los mapas sin quitarlos (B $-$ In). La ganancia de +0,115
+frente a la celda cruda viene del déficit y de las crestas.
+
+\subsection{El panel M17 mueve dos conclusiones}\avance{Avance 3}
+
+M17 tiene 72 celdas mono de validación, sin busbars al frente y con solo 6 defectuosas. Como se prometió en el Avance 2, mono se reporta también sin él:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l cccccc@{}}
+\toprule
+AUC del promedio & Cruda & In & A-global & A-filas & B & B + dedos \\
+\midrule
+Mono, con M17 (192) & 0,747 & \textbf{0,893} & 0,820 & 0,781 & 0,845 & 0,868 \\
+Mono, sin M17 (120) & 0,753 & 0,831 & 0,879 & 0,857 & 0,920 & \textbf{0,925} \\
+Todas, sin M17 (360) & 0,744 & 0,829 & 0,831 & 0,831 & \textbf{0,852} & \textbf{0,852} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Sin M17, quitar los busbars sí ayuda en mono:} B pasa de 0,831 (In) a 0,920. «In» parecía la mejor en mono por un panel que no tiene busbars.
+  \item \textbf{Sin M17 desaparece la ventaja de quitar los dedos:} B + dedos $-$ B es $-0{,}0003$ (IC95 de $-0{,}014$ a 0,014). Lo que la regla premió es cómo se
+        ordenan las celdas de M17 frente a las de otros paneles. Respetamos la regla y dejamos dicho de dónde viene la ventaja.
+\end{itemize}
+
+\subsection{El sistema congelado en validación}\avance{Avance 3}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l c ccc cc@{}}
+\toprule
+ & Celdas (defect.) & AUC & F1 defectuosa & Exact. balanceada & Falsos pos. & Falsos neg. \\
+\midrule
+Todas & 432 (155) & 0,859 & 0,730 & 0,789 & 40 & 43 \\
+Mono & 192 (80) & 0,868 & 0,789 & 0,822 & 9 & 22 \\
+Poly & 240 (75) & 0,864 & 0,675 & 0,766 & 31 & 21 \\
+Mono sin M17 & 120 (74) & 0,925 & 0,812 & 0,811 & 5 & 20 \\
+\bottomrule
+\end{tabular}
+\caption{Sistema congelado en validación, con umbral 0,5. Las semillas, una por una, dan 0,842, 0,857, 0,832, 0,829 y 0,853.}
+\end{table}
+
+Estas cifras son optimistas: validación eligió la época de cada corrida, los parámetros de los mapas y la variante ganadora. La cifra honesta es la de prueba.

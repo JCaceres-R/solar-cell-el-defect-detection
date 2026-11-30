@@ -1,0 +1,147 @@
+% ==================================================================
+\section{Datos: el conjunto ELPV}\label{sec:datos}
+\subsection{Ficha del conjunto}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.3cm} X@{}}
+\toprule
+Nombre & ELPV, \emph{elpv-dataset} 1.0.0.post1 [2, 12] \\
+Autores & ZAE Bayern y Universidad de Erlangen-Núremberg \\
+Contenido & 2.624 celdas de 44 paneles: 18 monocristalinos (1.074 celdas) y 26 policristalinos (1.550) \\
+Formato & PNG de $300\times300$ px, gris de 8 bits; celdas ya recortadas, con la distorsión del lente y la perspectiva corregidas [3] \\
+Etiquetas & Probabilidad de defecto (0, 33, 67 o 100\,\%) y tipo de celda, asignadas por un experto que vio las celdas en orden aleatorio \\
+Acceso y licencia & \texttt{pip install elpv-dataset}, sin registro (93 MB); imágenes con licencia CC BY-NC-SA 4.0. El repositorio no las redistribuye \\
+Calidad & 0 faltantes, 0 corruptas, 0 duplicados exactos \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del conjunto ELPV.}
+\end{table}
+
+\subsection{Etiquetas y clases}
+
+El experto le dio a cada celda una probabilidad de defecto que combina su decisión con su seguridad. Como en el trabajo original [1], las cuatro etiquetas se agrupan
+con umbral de 50\,\%:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}c l c r r r r@{}}
+\toprule
+Etiqueta & Qué dijo el experto & Clase & Mono & Poly & Total & \% \\
+\midrule
+0\,\%   & funcional, seguro    & funcional  & 588 & 920 & 1.508 & 57,5 \\
+33\,\%  & funcional, con duda  & funcional  & 117 & 178 &   295 & 11,2 \\
+67\,\%  & defectuosa, con duda & defectuosa &  56 &  50 &   106 &  4,0 \\
+100\,\% & defectuosa, seguro   & defectuosa & 313 & 402 &   715 & 27,2 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Funcional / defectuosa}} & 705 / 369 & 1.098 / 452 & \textbf{1.803 / 821} & 68,7 / 31,3 \\
+\bottomrule
+\end{tabular}
+\caption{Las cuatro etiquetas de ELPV y las dos clases del proyecto.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{e1_distribucion_clases.png}
+\caption{Distribución de etiquetas por tipo de celda. La etiqueta de 67\,\% es muy escasa (106 celdas): por eso la clasificación en cuatro niveles quedó como objetivo secundario.}
+\end{figure}
+
+Hay tres consecuencias. Primero, las clases están desbalanceadas (69/31), así que se reportan métricas balanceadas y se entrena con pesos por clase. Segundo, el 15\,\%
+de las celdas tiene una etiqueta dudosa (33 o 67\,\%), lo que pone un techo a cualquier clasificador. Tercero, la etiqueta es global: no hay máscaras de dónde está
+el defecto, así que los mapas solo se pueden validar de forma indirecta.
+
+\subsection{Análisis exploratorio}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{e2_ejemplos_por_clase.png}
+\caption{Ejemplos por tipo y etiqueta. En mono el fondo es liso y los defectos resaltan; en poly, el grano forma manchas que parecen defectos.}
+\end{figure}
+
+\paragraph{Cómo se ven.} Las grietas son líneas oscuras finas y las zonas desconectadas, manchas negras. En mono el fondo es liso; en poly, los granos forman manchas
+que parecen defectos. Ese es el caso difícil desde el principio.
+
+\paragraph{Brillo.} El brillo medio de una celda va de 14 a 228 (mediana 156), y depende más del panel que del defecto: las defectuosas son algo más oscuras, pero las
+distribuciones se solapan mucho (figura~\ref{fig:brillo}). Hay 11 celdas completamente apagadas, todas poly y todas con etiqueta 100\,\%, y 15 con más del 1\,\% de
+píxeles saturados.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{e7_brillo.png}
+\caption{Brillo medio de las celdas. Varía mucho entre celdas y entre paneles; las defectuosas son algo más oscuras, pero se solapan con las sanas.}
+\label{fig:brillo}
+\end{figure}
+
+\paragraph{Estructura fija.} La imagen media de las celdas muestra los busbars como tres valles nítidos en el perfil por filas. En el espectro de Fourier forman una
+columna de picos sobre el eje vertical, y los dedos, picos débiles sobre el eje horizontal (figura~\ref{fig:fourier}). Unas 359 celdas poly tienen dos busbars en lugar
+de tres. Por eso los busbars se detectan en cada celda y no con una máscara fija.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{e8_imagen_media_busbars.png}
+
+\vspace{3pt}
+\includegraphics[width=0.72\textwidth]{e9_espectro_fourier.png}
+\caption{Arriba: imagen media y desviación estándar por tipo, y perfil por filas, donde los valles son los busbars. Abajo: una celda sana y el módulo medio de su
+transformada de Fourier. La rejilla deja una columna de picos en el eje vertical.}
+\label{fig:fourier}
+\end{figure}
+
+\paragraph{Celdas casi idénticas.} Al correlacionar todas las celdas entre sí aparecen 1.193 pares con $r>0{,}95$, y el 96\,\% está dentro del mismo panel: celdas
+vecinas vienen de obleas consecutivas del mismo lingote. 95 de esos pares tienen etiquetas distintas, lo que es ruido de etiqueta.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{e10_casi_duplicados.png}
+\caption{Pares de celdas casi idénticas. Los dos de la derecha tienen etiquetas distintas: el experto no siempre coincide consigo mismo.}
+\end{figure}
+
+\subsection{Reconstrucción de los paneles}
+
+ELPV no dice de qué panel viene cada celda, y hace falta saberlo para partir sin fuga. Lo reconstruimos así:
+\begin{enumerate}[leftmargin=16pt]
+  \item Las celdas vienen en orden de panel. El tipo cambia en 10 tramos, y casi todos miden un múltiplo exacto de 60, el tamaño de un panel.
+  \item Al contar salen 18 paneles mono y 26 poly, lo mismo que publicaron los autores. Para que cuadre, los tramos de 72 y 48 celdas tienen que ser un panel cada uno,
+        y debe haber un panel incompleto en un tramo mono y otro en un tramo poly.
+  \item Cada panel se fotografió con su propia exposición, así que el brillo medio salta en las fronteras. Con eso se ubica el panel mono incompleto (M10, 54 celdas).
+  \item Entre las celdas 1.674 y 1.963 hay cinco paneles poly (P13 a P17) sin saltos claros; se tratan como un solo grupo.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{e5_paneles_reconstruidos.png}
+\caption{Dos paneles reconstruidos, con sus celdas en la posición original. M12 tiene 1 celda defectuosa de 60; M02, 56.}
+\end{figure}
+
+\paragraph{Paneles gemelos.} Al comparar las celdas de dos paneles posición por posición, cinco pares se parecen mucho más que el resto. El más claro es P14 = P22, con
+correlación 0,90 en la misma posición y 0,10 en otra: es el mismo panel fotografiado dos veces. Los otros cuatro (M05 = M08, M11 = M12, M13 = M14, M15 = M16) son
+probables. Con un criterio conservador, los cinco pares van siempre juntos.
+
+\paragraph{Variación entre paneles.} El porcentaje de celdas defectuosas por panel va de 0 a 93\,\% (figura~\ref{fig:defpanel}). Hay paneles casi sanos y paneles
+destruidos, y eso hará que pocas celdas de prueba de un panel muevan mucho las métricas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{e6_defectos_por_panel.png}
+\caption{Porcentaje de celdas defectuosas de cada panel (cada punto es un panel).}
+\label{fig:defpanel}
+\end{figure}
+
+\subsection{Lo que el análisis exploratorio decidió}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}X X@{}}
+\toprule
+Hallazgo & Decisión \\
+\midrule
+Desbalance 69/31; la etiqueta de 67\,\% tiene 106 celdas & Dos clases; exactitud balanceada, F1 de defectuosa y AUC; pesos por clase \\
+44 paneles muy distintos entre sí; casi duplicados dentro del panel & Partición por panel; gemelos juntos; medir la fuga \\
+El brillo depende del panel & Normalizar cada celda por su propio nivel \\
+Busbars periódicos, 2 o 3 por celda & Detectarlos por celda; comparar notch en Fourier y cierre morfológico \\
+En poly, los granos parecen defectos & Separar textura de grieta por escala, orientación y longitud \\
+Etiquetas de un solo experto, sin ubicación & Esperar un techo de exactitud; los mapas son apoyo visual \\
+\bottomrule
+\end{tabularx}
+\caption{Hallazgos del análisis exploratorio y la decisión que tomó cada uno.}
+\end{table}

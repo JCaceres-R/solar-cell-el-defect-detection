@@ -1,0 +1,64 @@
+% ==================================================================
+\section{La aplicación}\label{sec:aplicacion}
+
+\subsection{Diseño}\avance{Avance 4}
+
+El sistema congelado vive en un solo módulo, \texttt{src/sistema.py}, que usan tanto la medición en prueba como la demostración. Así lo que se muestra en vivo es
+exactamente lo que se midió. El módulo tiene tres piezas:
+\begin{itemize}[leftmargin=14pt]
+  \item \texttt{plantillas()}: las máscaras geométricas por tipo, hechas solo con entrenamiento.
+  \item \texttt{etapas(img, tipo, T)}: máscara, normalización, busbars, dedos, mapas y entrada de la red, con el tiempo de cada paso.
+  \item \texttt{Ensamble}: carga las 5 redes y la normalización de entrenamiento, y predice con la imagen y sus dos volteos.
+\end{itemize}
+
+La aplicación, \texttt{scripts/15\_demo.py}, recibe una celda del conjunto o una imagen propia, junto con su tipo, y muestra una lámina con ocho paneles: la celda
+cruda, la normalizada con los busbars detectados, sin busbars, sin dedos, el déficit con la zona apagada, las crestas con las grietas, el mapa sobre la celda y los
+tres canales que ve la red. Al lado, el veredicto, la predicción de cada semilla, la etiqueta de ELPV si la hay, y el tiempo de cada paso.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{demo_0202.png}
+\caption{Una lámina de la aplicación: celda \#202, poly, panel P03 de prueba. El sistema la marca como defectuosa con 0,95, y ELPV le da 100\,\%.}
+\end{figure}
+
+\subsection{Uso}
+
+\begin{table}[H]
+\centering\small
+\footnotesize\begin{tabularx}{\textwidth}{@{}>{\ttfamily\raggedright}p{8.4cm} X@{}}
+\toprule
+\normalfont Comando & Qué hace \\
+\midrule
+python scripts/15\_demo.py & Ventana interactiva con celdas de prueba al azar \\
+python scripts/15\_demo.py -{}-celda 2436 & Una celda del conjunto por su índice \\
+python scripts/15\_demo.py -{}-imagen c.png -{}-tipo poly & Una imagen propia, llevada a $300\times300$ en gris \\
+python scripts/15\_demo.py -{}-lote 12 & Guarda 12 láminas sin abrir ventana (respaldo de la demo) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En la ventana, la barra espaciadora carga otra celda; \texttt{m} y \texttt{p} filtran por tipo; \texttt{d} muestra solo defectuosas según ELPV; \texttt{e}, solo los
+errores del sistema; \texttt{g} guarda la lámina y \texttt{q} sale.
+
+\subsection{Tiempo por celda}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+Etapa & Tiempo (ms) \\
+\midrule
+Máscara y normalización & 12 \\
+Detección de busbars y cierre & 3 \\
+Dedos & 2 \\
+Mapas (déficit y Sato) & 131 \\
+Entrada de la red & 1 \\
+Red, 5 semillas × 3 vistas (GPU GTX 1650) & 34 \\
+\midrule
+\textbf{Total} & \textbf{$\approx$ 182} \\
+\bottomrule
+\end{tabular}
+\caption{Tiempo medido en la demo, en un portátil. El filtro de Sato es casi tres cuartas partes del total.}
+\end{table}
+
+A unos 0,18 s por celda, un panel de 60 celdas se revisa en unos 11 s. No hizo falta la tarjeta Hailo que la propuesta dejaba como extra.
