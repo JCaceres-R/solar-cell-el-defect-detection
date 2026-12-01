@@ -1,0 +1,115 @@
+% ==================================================================
+\section{Línea base y mapas de defectos}\label{sec:mapas}
+
+\subsection{Línea base: características y regresión logística}\avance{Avance 1}
+
+Antes de construir la red hacía falta una referencia que superar. La línea base usa el pipeline heredado del código de arranque (\texttt{src/preproc.py}): busbars por
+cierre con la detección v1, dedos por cierre corto, un mapa de déficit y un mapa de crestas de Sato. De ahí salen diez características por celda: área con déficit
+mayor que 15, 30 y 50\,\%; déficit medio y percentil 99; longitud total de grietas y grieta más larga; respuesta media de crestas; desviación estándar sin busbars, y
+brillo de referencia crudo. Se agregan el número de busbars y el tipo, y se entrena una regresión logística con pesos por clase.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{f2_pipeline_pasos.png}
+\caption{El pipeline heredado paso a paso en tres celdas defectuosas. Fila 1: la mancha grande se toma por busbar. Fila 3 (poly): el filtro de crestas responde a todos
+los bordes de grano y la grieta diagonal no se distingue en el mapa final.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{f1_auc_caracteristicas.png}
+\caption{AUC en entrenamiento de cada característica sola. Las de déficit y grietas separan bien en mono y peor en poly.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l ccc c ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Con brillo crudo} & & \multicolumn{3}{c}{Sin brillo crudo} \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-8}
+ & AUC & Exact. bal. & F1 def. & & AUC & Exact. bal. & F1 def. \\
+\midrule
+Mono (192 celdas) & 0,84 & 78,5\,\% & 0,75 & & 0,78 & 66,3\,\% & 0,64 \\
+Poly (240 celdas) & 0,71 & 62,5\,\% & 0,52 & & 0,67 & 65,7\,\% & 0,53 \\
+Todas (432)       & \textbf{0,78} & 69,1\,\% & 0,62 & & 0,73 & 67,3\,\% & 0,59 \\
+\bottomrule
+\end{tabular}
+\caption{Línea base en validación.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{f4_linea_base_val.png}
+\caption{Línea base en validación: curva ROC por tipo y matrices de confusión.}
+\end{figure}
+
+Mono va bien y poly no: en poly, 73 de las 165 funcionales salen marcadas como defectuosas porque el filtro de crestas responde a los bordes de grano. Sin el brillo crudo
+el AUC baja 5 puntos, otra señal del atajo de exposición. Antes de la partición por panel, con una partición al azar, esta misma línea base daba AUC 0,84: la caída a
+0,78 es el precio de medir con paneles no vistos.
+
+\subsection{Mapa de zonas apagadas}\avance{Avance 3}
+
+Sobre la celda limpia $I_c$ (normalizada, sin busbars y sin dedos), el déficit mide qué fracción del brillo falta respecto a la mediana de la celda:
+\begin{equation}\label{eq:deficit}
+D=\max\!\Big(0,\;1-\frac{G_\sigma * I_c}{\operatorname{med}(I_c)}\Big).
+\end{equation}
+Vale 0 en lo sano y 0,6 en una zona al 40\,\% del brillo normal. Un píxel está apagado si $D$ supera un umbral. El suavizado $\sigma$ (2, 4 u 8 px) y el umbral
+(0,10 a 0,40) se eligieron en entrenamiento con una regla: \emph{un mapa de zonas apagadas debe quedar casi vacío en una celda sana}. Por tipo, solo cuentan los
+umbrales que marcan en promedio como mucho el 1\,\% del área de las celdas sanas de entrenamiento, y entre ellos gana el de mayor AUC. Quedó $\sigma=2$ px, con umbral
+0,15 en mono y 0,40 en poly. Sin la regla ganaba un umbral de 0,10 que en poly mide la textura del grano: AUC 0,80 en entrenamiento y 0,57 en validación.
+
+\subsection{Mapa de grietas}\avance{Avance 3}
+
+La respuesta de crestas $R$ se umbraliza de forma robusta en cada celda, $(R-\mathrm{med})/(1{,}4826\cdot\mathrm{MAD})>K$, y solo cuentan las componentes conexas
+largas. Se barrieron en entrenamiento cuatro detectores (Sato con $\sigma$ 1-2 y 1-3 px, y bancos de Gabor con $\lambda$ = 6 y 8 px), el umbral $K$ (4, 6 u 8), el
+largo mínimo (18 o 30 px) y un filtro de rectitud (sin filtro o $\ge0{,}8$). Ganó el de mayor AUC medio entre mono y poly: \textbf{Sato $\sigma$ 1-2, $K=4$, largo
+$\ge30$ px, sin filtro de rectitud}.
+
+Como ELPV no dice dónde está el defecto, el mapa se evaluó con tres medidas indirectas: el AUC de una sola cifra del mapa (área apagada o largo de grietas), lo que marca
+en celdas sanas, y la fracción de grietas sintéticas que encuentra (160 celdas sanas, grietas de 70 px).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l cc cc cc@{}}
+\toprule
+ & \multicolumn{2}{c}{AUC de una cifra} & \multicolumn{2}{c}{Marcado en sanas} & \multicolumn{2}{c}{Grieta sintética al 10 / 20\,\%} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & mono & poly & mono & poly & mono & poly \\
+\midrule
+\textbf{Sato $\sigma$ 1-2} (largo de grietas) & \textbf{0,865} & \textbf{0,702} & 61 px & 178 px & 94 / 96\,\% & 30 / 89\,\% \\
+Sato $\sigma$ 1-3 & 0,666 & 0,606 & 385 px & 102 px & 91 / 96\,\% & 9 / 43\,\% \\
+Gabor $\lambda$ 6 & 0,596 & 0,657 & 438 px & 120 px & 96 / 98\,\% & 29 / 86\,\% \\
+Gabor $\lambda$ 8 & 0,583 & 0,681 & 390 px & 18 px & 95 / 98\,\% & 15 / 46\,\% \\
+\midrule
+\textbf{Déficit} (área apagada, con la regla) & \textbf{0,762} & \textbf{0,691} & 0,4\,\% & 0,2\,\% & – & – \\
+Déficit sin la regla (umbral 0,1) & 0,811 & 0,565 & 1,7\,\% & 17\,\% & – & – \\
+\bottomrule
+\end{tabular}
+\caption{Los mapas en validación. Marcado en sanas: largo medio de grietas o área apagada media en las celdas sanas.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{m1_mapas.png}
+\caption{Celda limpia, zonas apagadas (azul) y grietas (verde) en seis celdas de validación fuera de M17: por tipo, una sana típica, una con grieta y una con zona apagada.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{m3_barrido_mapas.png}
+\caption{Izquierda: AUC de una sola cifra de cada mapa, en entrenamiento (claro) y validación (oscuro). Derecha: grietas sintéticas detectadas según su contraste.}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Sato $\sigma$ 1-2 es el mejor mapa de grietas.} Ni Gabor ni las escalas más gruesas lo mejoran, así que el plan B de la propuesta no se adoptó.
+  \item \textbf{En poly, Sato confunde el grano con grietas.} En una poly sana responde unas 3,5 veces más fuerte que en una mono sana (percentil 99,5 en entrenamiento),
+        y una grieta tenue, al 10\,\% de contraste, solo se encuentra en el 30\,\% de las poly (figura~\ref{fig:granos}).
+  \item \textbf{La regla de la celda sana le cuesta algo a mono} (de 0,81 a 0,76) pero salva a poly (de 0,57 a 0,69).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{m2_poly_granos.png}
+\caption{Una poly sana de validación, sin y con una grieta sintética al 20\,\%: lo que marcan Sato $\sigma$ 1-2 y Gabor $\lambda$ 8.}
+\label{fig:granos}
+\end{figure}

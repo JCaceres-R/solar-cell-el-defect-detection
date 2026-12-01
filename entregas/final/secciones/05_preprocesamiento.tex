@@ -1,0 +1,243 @@
+% ==================================================================
+\section{Preprocesamiento}\label{sec:preproc}
+
+\subsection{Máscara de la celda}\avance{Avance 1}
+
+La máscara separa la celda del fondo y de las esquinas cortadas. Se construye en dos pasos:
+\begin{enumerate}[leftmargin=16pt]
+  \item \textbf{Plantilla por tipo}, hecha solo con entrenamiento: la mediana de las celdas del tipo, suavizada, umbralizada al 60\,\% de su percentil 90, con un cierre
+        vertical de 25 px para que los busbars no la corten, una erosión de $9\times9$ y un margen de 14 px en los bordes.
+  \item \textbf{Máscara propia de la celda:} la celda suavizada ($\sigma=3$) se umbraliza a la mitad de su percentil 90, se cierra con $31\times31$, se toma la componente
+        conexa mayor y su envolvente convexa, se erosiona con $17\times17$ y se interseca con la plantilla.
+\end{enumerate}
+En el 90\,\% de las celdas, la máscara propia coincide exactamente con la plantilla. El problema estaba en las celdas casi apagadas: el umbral de brillo las dejaba
+fuera de su propia máscara, justo en la zona dañada. En la semana 1 se agregó un \textbf{respaldo}:
+\begin{equation}
+M=\begin{cases} M_{\text{brillo}}\cap T_{\text{tipo}} & \text{si } |M_{\text{brillo}}\cap T_{\text{tipo}}|\ge 0{,}9\,|T_{\text{tipo}}|,\\ T_{\text{tipo}} & \text{si no.}\end{cases}
+\end{equation}
+Como ELPV trae las celdas recortadas y alineadas, la plantilla es una máscara válida cuando el brillo no alcanza. El respaldo se activa en 17 celdas, todas poly,
+todas defectuosas y todas de entrenamiento; la máscara más pequeña pasa de cubrir el 32\,\% de la celda al 74\,\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{n2_mascara_ejemplos.png}
+\caption{Máscara final (verde) y celda normalizada en cuatro casos. En la última, la máscara solo por brillo (rojo) cubría el 32\,\% de la celda y dejaba fuera la zona apagada.}
+\end{figure}
+
+\subsection{Normalización}\avance{Avance 1}
+
+Se aplica la ecuación~\eqref{eq:norm}. Para medirla se usan solo las celdas sanas (0\,\%) de los 35 paneles de entrenamiento y validación con al menos cinco de ellas, y
+se compara la dispersión entre paneles de su brillo, antes y después, con el coeficiente de variación de las medianas por panel:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l cc cc@{}}
+\toprule
+ & \multicolumn{2}{c}{Variación entre paneles (CV)} & \multicolumn{2}{c}{Panel más brillante / más oscuro} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & antes & después & antes & después \\
+\midrule
+Todas & 11,6\,\% & \textbf{4,1\,\%} & 1,83× & \textbf{1,19×} \\
+Mono  &  7,6\,\% & 2,2\,\% & & \\
+Poly  & 12,7\,\% & 4,0\,\% & & \\
+\bottomrule
+\end{tabular}
+\caption{Dispersión entre paneles del brillo de sus celdas sanas.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{n1_normalizacion_paneles.png}
+\caption{Brillo de las celdas sanas de cada panel antes (izquierda) y después (derecha) de normalizar. Punto: mediana del panel; barra: cuartiles.}
+\end{figure}
+
+La variación que queda (4\,\%) es mayor en poly que en mono, lo que es coherente con la textura del grano. La propuesta mencionaba también CLAHE; no hizo falta,
+porque la normalización por percentil ya iguala los paneles y CLAHE habría amplificado el grano de poly.
+
+\subsection{Hallazgo: el brillo crudo es un atajo hacia el panel}\avance{Avance 1}
+
+El brillo crudo de una celda separa las clases con AUC 0,78, pero dentro de un mismo panel solo con 0,62. La diferencia viene de la exposición: los paneles más dañados
+se fotografiaron más oscuros (Spearman $\rho=-0{,}39$, $p=0{,}022$, 35 paneles). Un modelo que use el brillo crudo aprende en parte «este panel es oscuro», y eso no es
+un defecto ni sirve con otra cámara. Es la razón de fondo para que la red solo vea imágenes normalizadas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{n3_brillo_atajo_panel.png}
+\caption{Izquierda: los paneles con más celdas defectuosas tienen celdas sanas más oscuras. Derecha: AUC de «más oscura = defectuosa», en todo el conjunto y dentro de cada panel.}
+\end{figure}
+
+\subsection{Por qué quitar la rejilla}\avance{Avance 2}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{b0c_por_que_quitar_rejilla.png}
+\caption{Un detector de líneas oscuras sobre una celda sana (arriba) y una con grieta (abajo), con y sin rejilla. Con la rejilla marca 4.568 px en la celda sana; sin
+ella, ninguno. En la celda con grieta, de 6.819 px marcados pasa a 1.088, casi todos sobre la grieta.}
+\label{fig:porque}
+\end{figure}
+
+La figura~\ref{fig:porque} muestra el motivo: un detector de grietas responde a los busbars con mucha más fuerza que a cualquier defecto, y en una celda sana marca
+miles de píxeles. Hay que quitar la rejilla antes de buscar grietas, sin borrar las grietas que la cruzan.
+
+\subsection{Detección de los busbars}\avance{Avance 2}
+
+La detección heredada (v1) buscaba valles en el perfil medio por filas. Acertaba la rejilla completa en el 12\,\% de las celdas de validación: tomaba por busbar el
+borde oscuro de la celda, las manchas grandes y los defectos horizontales. La \textbf{detección v2} hace tres cosas:
+\begin{enumerate}[leftmargin=16pt]
+  \item Calcula el \textbf{sombrero negro vertical relativo} de $I_n$, con un elemento de 27 px de alto: cuánto se hunde cada píxel respecto a lo que tiene arriba
+        y abajo. Una mancha más gruesa que 27 px y la caída de brillo hacia el borde dan cero, y eran las dos fallas de la v1.
+  \item Marca como candidata la fila donde la mediana a lo ancho supera 0,06, al menos el 60\,\% del ancho se hunde más de 0,03 y la banda mide como mucho 16 px:
+        una banda \emph{fina} y \emph{de todo el ancho}.
+  \item Exige la geometría de la rejilla: tres bandas separadas entre 90 y 106 px, o dos separadas entre 132 y 158 px, centradas en la celda ($\pm12$ px). Si de tres
+        bandas falta una, tapada por una mancha, se infiere (6 celdas).
+\end{enumerate}
+
+ELPV no anota los busbars, así que la referencia se leyó en la imagen mediana de cada panel, donde las manchas de cada celda se cancelan: 30 paneles tienen tres busbars,
+6 tienen dos y uno, M17, no tiene ninguno. Una celda cuenta como correcta si coinciden el número y todas las posiciones ($\pm9$ px).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l r cc cc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Rejilla exacta} & \multicolumn{2}{c}{Bandas falsas por celda} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & Celdas & v1 & v2 & v1 & v2 \\
+\midrule
+Entrenamiento & 1.790 & 13,7\,\% & \textbf{99,6\,\%} & 1,19 & \textbf{0} \\
+Validación, mono & 192 & 16,1\,\% & \textbf{100\,\%} & 1,09 & \textbf{0} \\
+Validación, poly & 240 & 8,3\,\% & \textbf{100\,\%} & 1,41 & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\caption{Detección de la rejilla. Los 7 fallos de la v2 son celdas de entrenamiento casi apagadas, en las que no marca ninguna banda.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{b5_deteccion_v1_v2.png}
+\caption{Busbars correctos (verde) y falsos (rojo). La v1 toma por busbar el borde oscuro, una mancha y el defecto horizontal de la celda \#2182.}
+\end{figure}
+
+\textbf{Hallazgo: el panel M17 no tiene busbars al frente.} Sus 72 celdas, todas mono y de validación, parecen de contacto trasero. Ningún panel de entrenamiento es
+así, y son el 37,5\,\% de las mono de validación. Desde entonces, las métricas de mono se reportan con y sin M17.
+
+\subsection{Alternativa A: filtro notch en Fourier}\avance{Avance 2}
+
+Se aplica la ecuación~\eqref{eq:notch}, con $v_0=300/P$ y $P$ la separación medida en cada celda por la detección v2. El ancho de los agujeros es $\sigma_n=1$, lo más
+ancho que los mantiene separados ($\sigma_n\le v_0/2$, y $v_0=2{,}1$ con dos busbars), y se anulan $K=24$ armónicos; con más de 20 ya no cambia nada. Se probaron dos
+variantes: el filtro en toda la celda (\textbf{A-global}) y su salida pegada solo en las filas de busbar (\textbf{A-filas}), para no alterar el resto.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{b1_espectro_notch.png}
+\caption{Espectro y filtro $H(u,v)$ en una celda de tres busbars y en una de dos. La rejilla deja picos en $kv_0$ sobre el eje vertical. En la rejilla punteada (\#923)
+hay energía a los lados del eje que los agujeros no alcanzan.}
+\end{figure}
+
+\subsection{Alternativa B: cierre morfológico}\avance{Avance 2}
+
+Se aplica la ecuación~\eqref{eq:cierre} solo en las filas de busbar detectadas, con un margen de 3 px. La altura del elemento, $h=21$ px, fue la de menor resto por tramos
+en un barrido sobre 200 celdas sanas de entrenamiento; las bandas miden unos 8 px.
+
+\subsection{Comparación con los criterios de imagen}\avance{Avance 2}
+
+La propuesta fijó cuatro criterios (su tabla 3). Tres son de imagen y se miden en la semana 2; el cuarto, que decide, es el AUC de la red (sección~\ref{sec:cnn}).
+\textbf{Criterio 1}: brillo que queda en la banda del busbar respecto a sus filas vecinas. \textbf{Criterio 2}: cuánto cambia la celda fuera de las bandas.
+\textbf{Criterio 4}: tiempo por celda.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l ccc ccc c r@{}}
+\toprule
+ & \multicolumn{3}{c}{1 · Resto del busbar} & \multicolumn{3}{c}{2 · Cambio fuera} & 4 · Tiempo & Falsa grieta (apoyo) \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & todas & mono & poly & todas & mono & poly & ms/celda & mono / poly (px) \\
+\midrule
+Sin tocar & 40,3\,\% & 41,4\,\% & 39,7\,\% & 0 & 0 & 0 & – & 4.258 / 3.532 \\
+A-global  & 5,9\,\%  & 6,1\,\%  & 5,9\,\%  & 3,4\,\% & 3,1\,\% & 3,5\,\% & 8,5 & 2.237 / 264 \\
+A-filas   & 11,7\,\% & 11,6\,\% & 11,8\,\% & 0 & 0 & 0 & 9,5 & 3.178 / 164 \\
+B         & \textbf{0,9\,\%} & \textbf{1,1\,\%} & \textbf{0,8\,\%} & 0 & 0 & 0 & \textbf{0,8} & 82 / 262 \\
+\bottomrule
+\end{tabular}
+\caption{Validación, 360 celdas con rejilla (sin M17). Criterio 2 en \% del brillo sano; A-filas y B dan 0 por construcción. Tiempo sin contar la detección (2,1 ms,
+común a todos). Falsa grieta: mediana de píxeles que Sato marca en las celdas sanas.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{b2_antes_despues.png}
+\caption{Antes y después en cuatro celdas de validación, y el cambio que introduce cada método (rojo: aclara; azul: oscurece).}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{B limpia la banda casi por completo} y es unas diez veces más rápido.
+  \item \textbf{El notch deja la banda a medias} donde el busbar no es uniforme. En la rejilla punteada, la energía de los tramos gruesos cae fuera del eje vertical y
+        ningún agujero la toca (\#923). Por eso en mono deja miles de píxeles de falsa grieta.
+  \item \textbf{A-filas queda peor que A-global en el criterio 1}, porque el notch también baja el brillo alrededor del busbar y el parche no coincide con sus vecinas.
+  \item \textbf{A-global altera el resto de la celda.} En poly aplana variaciones lentas de brillo, que pueden ser un defecto (\#282), y en \#15 deja copias del borde:
+        el \emph{ringing} que anticipó la propuesta.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{b3_perfil_filas.png}
+\caption{Brillo medio por fila antes y después. En gris claro, las filas de busbar. B deja el perfil plano; el notch deja un valle residual y ondulaciones.}
+\end{figure}
+
+\subsection{Cada método borra un tipo distinto de grieta}\avance{Avance 2}
+
+Los criterios 1 y 2 no ven lo que cada método borra \emph{dentro} de la banda. Para verlo se dibujaron grietas sintéticas en 80 celdas sanas de validación (línea oscura
+de $\sigma=1$ px, 70 px de largo y 20\,\% de contraste) a distintos ángulos, y se midió qué fracción del contraste sobrevive.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{b6_grietas_por_angulo.png}
+\caption{Contraste que conserva una grieta sintética según su ángulo. Izquierda: lejos de los busbars, A-filas y B conservan el 100\,\%. Derecha: cruzando un busbar;
+aun sin tocar la celda queda un 85\,\%, porque bajo el busbar la grieta se ve menos.}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{A-global} le quita el 36\,\% del contraste a una grieta horizontal, porque su energía cae sobre el mismo eje que la rejilla. Con agujeros más anchos
+        ($\sigma_n=3$) se perdería el 82\,\%.
+  \item \textbf{B} borra el tramo de la grieta que pasa por la banda: a 45° queda el 3\,\% del contraste y a 75°, el 19\,\%. Solo respeta las verticales. La banda cubre
+        unos 14 px por busbar.
+\end{itemize}
+
+Esta fue la primera razón concreta para que el criterio 3, el AUC de la red, pudiera contradecir a los otros tres.
+
+\subsection{Dedos}\avance{Avances 2 y 3}
+
+Los dedos se atenúan con un cierre horizontal corto ($1\times a$) sobre la salida de B. La propuesta pedía revisar aparte si el cierre borra las grietas verticales
+finas, que tienen la misma orientación que los dedos.
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}l cc cc cc cc@{}}
+\toprule
+ & \multicolumn{2}{c}{Contraste de los dedos} & \multicolumn{2}{c}{Falsa grieta en sanas (px)} & \multicolumn{2}{c}{Vertical sintética} & \multicolumn{2}{c}{Trazos verticales reales} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & mono & poly & mono & poly & respuesta & detectadas & respuesta & siguen \\
+\midrule
+Sin quitar   & 0,08\,\% & 0,16\,\% & 89  & 523 & 100\,\% & 95\,\% & 100\,\% & 100\,\% \\
+$1\times3$   & 0,04\,\% & 0,11\,\% & 119 & 544 & 60\,\%  & 78\,\% & 91\,\%  & 92\,\% \\
+$1\times5$   & 0,05\,\% & 0,09\,\% & 123 & 458 & 17\,\%  & 0\,\%  & 62\,\%  & 42\,\% \\
+$1\times7$   & 0,03\,\% & 0,08\,\% & 100 & 463 & 10\,\%  & 0\,\%  & 32\,\%  & 6\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Validación, 360 celdas con rejilla. Respuesta: mediana de la respuesta de Sato que queda. Trazos reales: 380 trazos de más de 25 px a menos de 30° de la
+vertical, y \% que Sato sigue marcando.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{b4_grietas_verticales.png}
+\caption{Antes y después de quitar los dedos en dos celdas de entrenamiento. Arriba, la imagen; abajo, la respuesta de Sato, con lo marcado en verde. Con $1\times7$ ya no se marca la grieta.}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{$1\times5$ y $1\times7$ quedan descartados:} ninguna grieta vertical fina sintética se detecta después, y de los trazos reales sobrevive menos de la mitad.
+  \item \textbf{$1\times3$ es más suave de lo que sugieren las sintéticas.} En los trazos reales, que suelen ser más gruesos, la respuesta baja un 9\,\%.
+  \item \textbf{El cierre no distingue grietas de dedos interrumpidos:} los trazos verticales pierden lo mismo en celdas sanas que en defectuosas.
+\end{itemize}
+
+Con eso, el Avance 2 propuso no quitar los dedos, y dejó la decisión a la red: se entrenaría también con dedos quitados ($1\times3$) y se adoptaría solo si mejoraba con
+la misma regla que decide entre A y B. La sección~\ref{sec:cnn} muestra que la regla decidió quitarlos.

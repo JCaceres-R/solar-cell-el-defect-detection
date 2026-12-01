@@ -1,0 +1,291 @@
+% Avance 4 · Detección de celdas solares defectuosas en imágenes EL · PDI 2026-III
+% Compilar con XeLaTeX desde esta carpeta:  latexmk -xelatex informe.tex
+% Todas las figuras y cifras salen de los scripts del repo (ver la sección "Reproducir").
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage[a4paper,top=2cm,bottom=1.9cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx,multirow}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../../reports/figures/}{../comun/}{../../reports/demo/}}
+
+\definecolor{ud}{RGB}{128,57,61}
+\definecolor{udsoft}{RGB}{242,230,231}
+\definecolor{tinta}{RGB}{50,50,50}
+\definecolor{gris}{RGB}{120,120,120}
+\definecolor{okc}{RGB}{27,140,96}
+
+\captionsetup{font=small,labelfont={bf,color=ud},labelsep=period}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{3pt}
+\setlength{\intextsep}{6pt plus 2pt}
+\captionsetup{skip=3pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gris}Celdas solares defectuosas en imágenes EL}
+\fancyhead[R]{\small\color{gris}Avance 4 · PDI 2026-III}
+\fancyfoot[C]{\small\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{decision}[1]{enhanced,breakable,colback=udsoft,colframe=ud,boxrule=0.6pt,arc=1pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,coltitle=white,title={#1}}
+\newtcolorbox{ojo}[1]{enhanced,breakable,colback=white,colframe=ud,boxrule=0.6pt,arc=1pt,
+  borderline west={3pt}{0pt}{ud},left=8pt,right=6pt,top=4pt,bottom=4pt,
+  fontupper=\small,title={#1},fonttitle=\bfseries\small,coltitle=ud,colbacktitle=white,attach title to upper={\quad}}
+
+\newcommand{\hecho}{{\color{okc}$\checkmark$}}
+\newcommand{\cifra}[2]{\begin{minipage}[t]{0.235\textwidth}\centering{\color{ud}\fontsize{20}{22}\selectfont #1}\par\vspace{2pt}{\footnotesize #2}\end{minipage}}
+
+
+\begin{document}
+
+\begin{minipage}[c]{0.14\textwidth}\includegraphics[width=\linewidth]{logo.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.83\textwidth}
+  {\small\color{gris}Procesamiento Digital de Imágenes · Universidad Distrital Francisco José de Caldas}\par\vspace{3pt}
+  {\LARGE\color{ud}Avance 4 · Prueba, errores y demostración}\par\vspace{3pt}
+  {\large Detección de celdas solares defectuosas en imágenes de electroluminiscencia}\par\vspace{4pt}
+  {\small Joel Eduardo Reyes Barrios (20212005011) · Johan Sebastián Cáceres Rodríguez (20212005111) ·
+   Hosman Javier Nieto Cruz (20212005117)}\par
+  {\small\color{gris}Semana 4 del cronograma (30 de noviembre – 6 de diciembre de 2026)}
+\end{minipage}
+\vspace{6pt}
+{\color{ud}\rule{\textwidth}{0.8pt}}
+
+\section*{1 \quad Resumen}
+
+Medimos una sola vez el sistema congelado en el Avance 3 sobre el conjunto de prueba: 402 celdas de 7 paneles que no se habían usado en ningún momento.
+No se cambió nada del sistema, ni siquiera el umbral. Después analizamos los errores con sus mapas y armamos la aplicación de demostración.
+
+\vspace{4pt}
+\noindent
+\cifra{0,844}{AUC en prueba (IC95 de 0,80 a 0,88). En validación era 0,859}\hfill
+\cifra{0,958 / 0,740}{AUC en prueba, mono / poly}\hfill
+\cifra{+0,040}{AUC sobre la línea base del Avance 1 en las mismas celdas (0,804; IC95 de $-0{,}002$ a 0,082)}\hfill
+\cifra{0,18 s}{por celda en la demo, de la imagen cruda al veredicto (GPU GTX 1650)}
+\vspace{6pt}
+
+\begin{decision}{Lo que encontramos}
+\begin{itemize}[leftmargin=12pt]
+  \item \textbf{El sistema generaliza en mono y se queda corto en poly.} En mono la prueba supera a validación (0,958 frente a 0,868); en poly cae de 0,864 a 0,740.
+  \item \textbf{El umbral 0,5 queda mal puesto para poly.} Las poly sanas de prueba salen con una predicción media de 0,45 (0,40 en validación): el 23\,\% cruza el umbral.
+        No lo corregimos, porque la regla lo fijó antes de abrir la prueba.
+  \item \textbf{Casi un tercio de los errores (26 de 85) son celdas con etiqueta dudosa} (33 o 67\,\%). Solo con las etiquetas seguras, el AUC es 0,892.
+\end{itemize}
+\end{decision}
+
+\section*{2 \quad Avance frente al cronograma}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}c X >{\footnotesize}p{6.4cm}@{}}
+\toprule
+ & Actividad de la semana 4 (tabla 6 de la propuesta) & Dónde quedó \\
+\midrule
+\hecho & Medición única en prueba, mono y poly & \texttt{scripts/14\_prueba.py}, \texttt{src/sistema.py} \\
+\hecho & Análisis de errores con sus mapas & \texttt{scripts/14\_prueba.py}, figuras t5 y t6 \\
+\hecho & Aplicación: celda y tipo $\to$ veredicto, etapas y mapa & \texttt{scripts/15\_demo.py} \\
+\midrule
+\hecho & Extra: lectura por los cuatro niveles de etiqueta y resumen por panel & figuras t3 y t4 \\
+-- & Extra: inferencia en la tarjeta Hailo & no se hizo (§5) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{3 \quad Métodos}
+
+\paragraph{Regla, fijada en el Avance 3 antes de abrir la prueba.} Sistema: cierre B, dedos $1\times3$, los mapas de \texttt{src/mapas.py} y la CNN v2. Se usan los pesos
+de \texttt{modelos/cnn\_v2/cnn\_B-dedos\_s0} a \texttt{s4}. La predicción es la media de las 5 semillas, cada una con la imagen y sus dos volteos. El veredicto es
+\emph{defectuosa} si la predicción es al menos 0,5, y la etiqueta real es \emph{defectuosa} si ELPV le da 67 o 100\,\%. Métricas (§5.2 de la propuesta): AUC con IC95
+bootstrap (2.000 remuestreos por clase), F1 de la clase defectuosa, exactitud balanceada y matriz de confusión, para todas, mono y poly.
+
+\paragraph{Control antes de medir.} La misma inferencia, corrida en esta máquina, reproduce la validación de la semana 3: AUC 0,8588 en los dos casos, con una
+diferencia máxima por celda de $2\cdot10^{-5}$. Así sabemos que los pesos y la entrada de prueba son los del sistema congelado.
+
+\paragraph{Línea base.} La regresión logística del Avance 1, entrenada solo con entrenamiento, se mide en las mismas 402 celdas, con y sin el brillo crudo.
+
+\paragraph{Análisis de errores.} Cada error se asigna a la primera etapa que lo explica:
+(1) \textbf{etiqueta dudosa}: ELPV le da 33 o 67\,\%;
+(2) \textbf{busbars}: el panel tiene rejilla y la detección no encontró ninguna banda;
+(3) \textbf{mapas}: un falso negativo en el que los mapas no marcan nada, o un falso positivo en el que marcan algo en una celda sana;
+(4) \textbf{CNN}: los mapas marcan algo y la red dice funcional, o no marcan nada y la red dice defectuosa.
+«Marcar algo» quiere decir un largo de grietas o un área apagada por encima del percentil 95 de las celdas sanas de \emph{entrenamiento} del mismo tipo.
+
+\paragraph{Aplicación.} \texttt{scripts/15\_demo.py} recibe una celda del conjunto, o una imagen propia, junto con su tipo. Corre el sistema congelado completo y muestra
+las ocho etapas, el veredicto, la predicción de cada semilla y el tiempo de cada paso. Usa el mismo código que la medición (\texttt{src/sistema.py}).
+
+\section*{4 \quad Resultados}
+
+\subsection*{4.1 \quad La medición única}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+ & Celdas (def.) & AUC & IC95 & F1 def. & Exact. bal. & F. pos. & F. neg. \\
+\midrule
+\textbf{Todas} & 402 (138) & \textbf{0,844} & 0,801 – 0,883 & 0,695 & 0,768 & 44 & 41 \\
+Mono & 162 (62) & \textbf{0,958} & 0,926 – 0,982 & 0,870 & 0,888 & 3 & 12 \\
+Poly & 240 (76) & \textbf{0,740} & 0,664 – 0,809 & 0,573 & 0,684 & 41 & 29 \\
+\midrule
+\multicolumn{8}{@{}l}{\footnotesize\color{gris}Referencias en las mismas 402 celdas y en validación} \\
+Línea base, todas & 402 & 0,804 & 0,757 – 0,847 & 0,625 & 0,715 & & \\
+\quad mono / poly & & 0,928 / 0,690 & & 0,831 / 0,471 & 0,860 / 0,609 & & \\
+Línea base sin brillo crudo & 402 & 0,779 & & 0,576 & 0,683 & & \\
+Sistema en validación (Avance 3) & 432 (155) & 0,859 & & 0,730 & 0,789 & 40 & 43 \\
+\bottomrule
+\end{tabular}
+\caption{Prueba, con la regla fijada antes. La exactitud simple es 78,9\,\%.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{t1_confusion_prueba.png}
+\caption{Matrices de confusión en prueba, con el umbral 0,5.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{t2_roc_prueba.png}
+\caption{ROC en prueba (línea continua), en validación (punteada) y de la línea base en prueba (gris).}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{La caída total es pequeña:} de 0,859 a 0,844. Pero se reparte distinto: mono mejora y poly empeora.
+  \item \textbf{Frente a la línea base}, el sistema gana en las dos clases (+0,030 en mono y +0,050 en poly), pero con 402 celdas el IC95 de la diferencia total
+        ($-0{,}002$ a 0,082) roza el cero. La ventaja clara está en el F1 de poly: 0,573 frente a 0,471.
+  \item \textbf{Las semillas, una por una,} van de 0,796 a 0,854. El promedio de las cinco (0,844) queda cerca de la mejor, que es lo que se buscaba al promediar.
+  \item \textbf{Contexto:} Deitsch \emph{et al.} [1] reportan 88,4\,\% de exactitud con CNN, pero con celdas al azar entre partes. Nosotros medimos con paneles nunca vistos:
+        78,9\,\% de exactitud simple, y 90,7\,\% en mono.
+\end{itemize}
+
+\subsection*{4.2 \quad Los cuatro niveles de etiqueta}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{t3_niveles_prueba.png}
+\caption{Predicción de cada celda de prueba según su nivel en ELPV. Arriba, la fracción que el sistema marca como defectuosa.}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{En mono la red separa casi por completo 0\,\% de 100\,\%} (3\,\% frente a 89\,\% marcadas). Los niveles dudosos se comportan como sanos: 0\,\% de las de 33\,\% y 14\,\% de las de 67\,\%.
+  \item \textbf{En poly las sanas forman una nube justo debajo del umbral}, con una media de 0,45. Un corrimiento de 0,05 basta para que una de cada cuatro sanas
+        salga defectuosa. Es un problema de calibración entre paneles más que de orden: el AUC de poly (0,74) es mejor que lo que sugiere su F1.
+  \item \textbf{Sin las 59 celdas de etiqueta dudosa}, el AUC sube a 0,892 (mono 0,973, poly 0,799).
+\end{itemize}
+
+\subsection*{4.3 \quad Resumen por panel}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{t4_paneles_prueba.png}
+\caption{Por panel de prueba: fracción de celdas defectuosas según ELPV (gris) y marcadas por el sistema (color), con el AUC dentro del panel.}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{La estimación por panel es útil para priorizar.} En los 7 paneles, la fracción marcada está a menos de 15 puntos de la real. El panel más dañado (M04, 80\,\%)
+        y el más dañado de poly (P03, 67\,\%) son también los que más marca el sistema.
+  \item \textbf{M18 es el caso débil de mono:} sus 7 defectuosas salen como funcionales. Dos tienen etiqueta dudosa; las otras cinco son defectos tenues que los mapas no marcan
+        (área apagada de 0,3 a 4,5\,\%). El sistema ordena mal dentro del panel (AUC 0,66).
+  \item \textbf{Los 7 paneles tienen rejilla.} La detección encontró los busbars en el 100\,\% de las celdas de prueba: no hay un panel como M17, así que la ventaja de los dedos
+        que venía de M17 no se pudo volver a comprobar aquí.
+\end{itemize}
+
+\subsection*{4.4 \quad Dónde fallan los errores}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{t6_errores_por_etapa.png}
+\caption{Los 85 errores de prueba, según la primera etapa que los explica.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{t5_errores_prueba.png}
+\caption{Los errores más seguros de cada tipo: dos falsos negativos y dos falsos positivos. Fila 2: celda limpia con el déficit; en azul, la zona apagada.
+Fila 3: respuesta de Sato; en verde, lo que el mapa llama grieta.}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Los falsos negativos son de los mapas:} en 21 de los 24 con etiqueta segura, los mapas no marcan nada. Son defectos tenues o pequeños, como \#2436 y \#2439
+        de M18, con una mancha oscura de pocos píxeles en el borde superior.
+  \item \textbf{Los falsos positivos de poly se reparten entre los mapas y la red.} En 14, el mapa marca grano o bordes oscuros como grieta o zona apagada (\#549, \#570). En 18 el mapa
+        no marca nada y la red, por su cuenta, pasa el umbral: son las sanas de la nube de 0,45.
+  \item \textbf{Ningún error viene de los busbars.} La detección v2 y el cierre no fallaron en prueba.
+  \item En mono hay solo 3 falsos positivos. \#518 tiene dos trazos oscuros reales que el experto no contó como defecto.
+\end{itemize}
+
+\subsection*{4.5 \quad La aplicación}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{demo_0202.png}
+\caption{Una lámina de la demo (celda \#202, poly, panel P03 de prueba): cada etapa del sistema congelado, el mapa sobre la celda, la entrada de la CNN, el veredicto con las 5 semillas y el tiempo de cada paso.}
+\end{figure}
+
+Se usa en vivo con \texttt{python scripts/15\_demo.py}: la barra espaciadora carga otra celda de prueba, \texttt{m}/\texttt{p} filtran por tipo, \texttt{d} muestra solo defectuosas,
+\texttt{e} solo errores y \texttt{g} guarda la lámina. Con \texttt{-{}-imagen} acepta una celda propia. Tarda unos 180 ms por celda: 130 ms en los mapas (Sato), unos 35 ms en las
+cinco redes y el resto en la máscara, los busbars y los dedos. Las 12 láminas de \texttt{reports/demo/} sirven de respaldo si la demo en vivo falla.
+
+\section*{5 \quad Decisiones y cambios respecto a la propuesta}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{4.6cm} X@{}}
+\toprule
+Decisión & Por qué \\
+\midrule
+No se toca el umbral de poly & La regla lo fijó en 0,5 antes de abrir la prueba. Ajustarlo con la prueba haría optimista la única cifra honesta. Queda como trabajo futuro, con validación. \\
+Análisis de errores por etapas con una regla escrita & Para que la asignación no dependa de mirar cada celda. La referencia (p95 de sanas) sale solo de entrenamiento. \\
+Inferencia en Hailo: no se hizo & Era un extra «si el tiempo alcanza». La demo corre en 0,18 s por celda en un portátil, que basta para el uso propuesto. \\
+Cuatro niveles: lectura, no clasificador & La red ya predice la probabilidad de 0 a 1; mostramos cómo se reparte por nivel en vez de entrenar otra red con la prueba ya abierta. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{6 \quad Problemas, límites y riesgos}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Siete paneles son pocos.} El IC95 del AUC de poly va de 0,66 a 0,81, y un panel como M18 o P06 mueve mucho el promedio. La diferencia entre validación y prueba en poly
+        puede ser en buena parte de los paneles que tocaron.
+  \item \textbf{Calibración por panel en poly.} La predicción de las sanas cambia de un panel a otro (media de 0,43 en P18 a 0,49 en P03). Es el mismo problema de exposición y textura
+        del Avance 1, que la normalización redujo pero no eliminó.
+  \item \textbf{Defectos tenues en mono.} El mapa de zonas apagadas exige que una celda sana tenga como mucho el 1\,\% del área marcada. Eso cuida a poly, pero deja pasar
+        las manchas pequeñas de M18.
+  \item \textbf{La prueba ya está usada.} Cualquier cambio desde aquí (umbral por tipo, otro mapa) se tendría que medir en un conjunto nuevo.
+\end{itemize}
+
+\section*{7 \quad Plan de la semana 5: cierre}
+
+\begin{enumerate}[leftmargin=16pt]
+  \item Informe final, que reúne los cuatro avances (\texttt{entregas/final/informe.pdf}).
+  \item Presentación final con la demo en vivo y un video corto de respaldo, además de las láminas de \texttt{reports/demo/}.
+  \item Reproducción desde un clon limpio siguiendo el README.
+\end{enumerate}
+
+\vspace{4pt}
+\begin{ojo}{Reproducir.}
+Desde la raíz del repo: \texttt{TEST=1 python scripts/11\_tensores\_cnn.py} ($\sim$6 min, agrega la prueba) y \texttt{python scripts/14\_prueba.py} ($\sim$3 min la primera vez).
+Salen \texttt{reports/metricas/semana4\_prueba.json}, \texttt{semana4\_pred\_prueba.csv} y las figuras t1 a t6. La demo es \texttt{python scripts/15\_demo.py}; con
+\texttt{-{}-lote 12} genera las láminas de respaldo.
+\end{ojo}
+
+{\small
+\sloppy\textbf{Referencias.}
+[1] S. Deitsch \emph{et al.}, «Automatic classification of defective photovoltaic module cells in electroluminescence images», \emph{Solar Energy}, vol. 185,
+pp. 455–468, 2019. ·
+[2] ZAE Bayern, «elpv-dataset», \url{github.com/zae-bayern/elpv-dataset}. Imágenes con licencia CC BY-NC-SA 4.0.
+}
+
+\end{document}

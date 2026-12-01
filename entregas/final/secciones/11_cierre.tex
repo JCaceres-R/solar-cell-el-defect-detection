@@ -1,0 +1,82 @@
+% ==================================================================
+\section{Cumplimiento de los objetivos}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{4.4cm} c X@{}}
+\toprule
+Objetivo & & Cómo quedó \\
+\midrule
+OE1 · Normalizar y quitar busbars y dedos sin borrar defectos & \hecho & Variación entre paneles de 11,6 a 4,1\,\%. Detección de busbars del 12 al 100\,\%. Resto del busbar 0,9\,\% con el cierre. Dedos con $1\times3$, el único que no borra las grietas verticales \\
+OE2 · Comparar notch y cierre con métricas fijas & \hecho & Cuatro criterios y una regla escritos antes. Empate en el criterio 3; el cierre gana los otros tres \\
+OE3 · Mapas de grietas y zonas apagadas & \hecho & Sato $\sigma$ 1-2 y déficit con la regla de la celda sana; AUC solos de 0,87 / 0,70 (grietas) y 0,76 / 0,69 (zonas apagadas), mono / poly \\
+OE4 · CNN y aporte del preprocesamiento & \hecho & +0,115 de AUC frente a la celda cruda (IC95 de 0,06 a 0,17). En prueba: 0,844 \\
+\midrule
+Veredicto con probabilidad & \hecho & Media de 5 semillas; umbral 0,5 \\
+Mapa y medidas (apoyo visual) & \hecho & Zona apagada y grietas sobre la celda, área apagada en \% y largo de grietas en px, en la aplicación \\
+\midrule
+Extra · Resumen por panel & \hecho & Menos de 15 puntos de diferencia con la fracción real en los 7 paneles de prueba \\
+Extra · Cuatro niveles & parcial & La predicción sube con el nivel (tabla de la sección~\ref{sec:prueba}); no se entrenó un clasificador de cuatro clases \\
+Extra · Inferencia en Hailo & -- & No se hizo; la aplicación corre en 0,18 s por celda en un portátil \\
+\bottomrule
+\end{tabularx}
+\caption{Objetivos de la propuesta y lo entregado.}
+\end{table}
+
+% ==================================================================
+\section{Decisiones y cambios respecto a la propuesta}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{4.8cm} X@{}}
+\toprule
+Cambio & Por qué \\
+\midrule
+Respaldo de la máscara (sem. 1) & Sin él, en 17 celdas casi apagadas la máscara dejaba fuera justo la zona dañada \\
+El brillo crudo no entra a la red (sem. 1) & Es en parte un atajo hacia la exposición del panel \\
+Sin CLAHE (sem. 1) & La normalización por percentil bastó, y CLAHE amplifica el grano de poly \\
+Detección de busbars v2 (sem. 2) & La heredada acertaba la rejilla en el 12\,\% de validación \\
+Grietas sintéticas como apoyo (sem. 2) & Los criterios 1 y 2 no ven lo que cada método borra dentro de la banda. No cambiaron la regla \\
+Mono con y sin M17 (sem. 2) & Panel sin busbars que pesa el 37,5\,\% de las mono de validación \\
+Red v2 más densa y 5 semillas (sem. 3) & 1,89 M de parámetros en vez de 0,53 M, igual para todas las variantes; intervalos más estrechos para una regla que decide por intervalos \\
+Entrenamiento en CPU en una máquina virtual (sem. 3) & 30 corridas de 73 min; la GPU local, de 4 GB, se dejó para la inferencia \\
+Sato $\sigma$ 1-2, sin Gabor ni filtro de rectitud (sem. 3) & Gabor, el plan B para poly, no separó mejor \\
+Regla de la celda sana en el déficit (sem. 3) & Sin ella, el mapa de zonas apagadas de poly pinta el grano \\
+Se quitan los dedos (sem. 3) & Lo decidió la regla, al revés de lo propuesto en el Avance 2; la ventaja depende de M17 \\
+Umbral sin ajustar en prueba (sem. 4) & Se fijó en 0,5 antes de abrir la prueba \\
+\bottomrule
+\end{tabularx}
+\caption{Cambios frente a la propuesta, con su razón. Ninguno cambió el alcance.}
+\end{table}
+
+% ==================================================================
+\section{Limitaciones y trabajo futuro}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Pocos paneles de prueba.} Con 7 paneles, el IC95 del AUC de poly va de 0,66 a 0,81, y un solo panel mueve mucho el promedio. Una validación cruzada por
+        grupos de paneles daría una cifra más estable.
+  \item \textbf{Calibración en poly.} Un umbral por tipo, o una calibración por panel elegida con validación, atacaría la mayoría de los falsos positivos de poly. Habría
+        que medirlo con paneles nuevos, porque la prueba ya está usada.
+  \item \textbf{Defectos pequeños en mono.} Un umbral del mapa de déficit por tipo y por tamaño de la región podría recuperar las manchas que hoy se escapan.
+  \item \textbf{Etiquetas.} Son de un solo experto, el 15\,\% tiene un nivel dudoso y hay pares casi idénticos con etiquetas distintas. Parte del error no se puede bajar
+        sin mejores etiquetas.
+  \item \textbf{Los mapas no se validan contra una anotación,} porque ELPV no la tiene. Las grietas sintéticas son solo una aproximación; una anotación por píxel de un
+        subconjunto permitiría medirlos.
+  \item \textbf{Una sola cámara y dos tecnologías.} El sistema no se probó con otras cámaras ni con celdas PERC, \emph{half-cut} o bifaciales.
+  \item \textbf{Los dedos.} La regla los quitó por un solo panel. Con más paneles sin rejilla se podría decidir con más datos.
+\end{itemize}
+
+% ==================================================================
+\section{Conclusiones}
+
+\begin{enumerate}[leftmargin=16pt]
+  \item Un sistema basado en procesamiento de imágenes, con una CNN pequeña como última etapa, clasifica celdas monocristalinas de paneles nunca vistos con AUC 0,958
+        y exactitud balanceada de 89\,\%. En policristalinas llega a 0,740, limitado por el grano del silicio y por la calibración entre paneles.
+  \item El procesamiento de imagen es la parte que más aporta: los mapas de déficit y de crestas le dan a la red +0,115 de AUC frente a la celda sin procesar.
+  \item Para quitar los busbars, el cierre morfológico es tan bueno como el filtro notch para la red, y mejor en limpieza, en no alterar el resto de la celda y en
+        velocidad. El notch sufre cuando la rejilla no es uniforme, porque su energía sale del eje que el filtro anula.
+  \item Medir bien cuesta puntos: partir por panel, decidir con reglas escritas antes y abrir la prueba una sola vez dejan cifras por debajo de las publicadas con
+        particiones al azar, pero son las que un sistema así tendría con un panel nuevo.
+  \item El análisis por etapas dice dónde invertir después: los falsos negativos son de los mapas y los falsos positivos de poly, del grano y del umbral. Ningún error vino de
+        los busbars.
+\end{enumerate}

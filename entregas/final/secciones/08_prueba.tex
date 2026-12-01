@@ -1,0 +1,184 @@
+% ==================================================================
+\section{Evaluación en el conjunto de prueba}\label{sec:prueba}
+
+\subsection{Protocolo}\avance{Avance 4}
+
+La prueba tiene 402 celdas de 7 paneles (M04, M10, M18, P03, P06, P18 y P25), 138 de ellas defectuosas. Se midió una sola vez, con la regla fijada en el Avance 3:
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Sistema:} cierre B, dedos $1\times3$, los mapas de \texttt{src/mapas.py} y la red v2 con los pesos de las semillas 0 a 4 guardados en \texttt{modelos/cnn\_v2/}.
+  \item \textbf{Predicción:} media de las 5 semillas, cada una con la imagen y sus dos volteos. \textbf{Veredicto:} defectuosa si la predicción es al menos 0,5.
+  \item \textbf{Métricas:} AUC con IC95 bootstrap, F1 de defectuosa, exactitud balanceada y matriz de confusión; todas, mono y poly.
+  \item \textbf{Comparación:} la línea base de la sección~\ref{sec:mapas}, entrenada solo con entrenamiento, en las mismas 402 celdas.
+\end{itemize}
+
+\textbf{Control antes de medir.} La misma inferencia, corrida en el portátil con GPU, reproduce la validación de la semana 3, hecha en la máquina virtual: AUC 0,8588 en
+los dos casos, con una diferencia máxima por celda de $2\cdot10^{-5}$. Así se sabe que los pesos, la normalización y la entrada de prueba son los del sistema congelado.
+
+\subsection{Resultados}\avance{Avance 4}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+ & Celdas (def.) & AUC & IC95 & F1 def. & Exact. bal. & F. pos. & F. neg. \\
+\midrule
+\textbf{Todas} & 402 (138) & \textbf{0,844} & 0,801 – 0,883 & 0,695 & 0,768 & 44 & 41 \\
+Mono & 162 (62) & \textbf{0,958} & 0,926 – 0,982 & 0,870 & 0,888 & 3 & 12 \\
+Poly & 240 (76) & \textbf{0,740} & 0,664 – 0,809 & 0,573 & 0,684 & 41 & 29 \\
+\midrule
+\multicolumn{8}{@{}l}{\footnotesize\color{gris}Referencias en las mismas 402 celdas} \\
+Línea base, todas & 402 & 0,804 & 0,757 – 0,847 & 0,625 & 0,715 & & \\
+\quad mono / poly & & 0,928 / 0,690 & & 0,831 / 0,471 & 0,860 / 0,609 & & \\
+Línea base sin brillo crudo & 402 & 0,779 & & 0,576 & 0,683 & & \\
+\quad mono / poly & & 0,917 / 0,650 & & 0,844 / 0,378 & 0,866 / 0,550 & & \\
+\bottomrule
+\end{tabular}
+\caption{La medición única en prueba. La exactitud simple es 78,9\,\% (mono 90,7\,\%, poly 70,8\,\%).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{t1_confusion_prueba.png}
+\caption{Matrices de confusión en prueba, con el umbral 0,5.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{t2_roc_prueba.png}
+\caption{ROC en prueba (continua), en validación (punteada) y de la línea base en prueba (gris).}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{La caída total es pequeña,} de 0,859 en validación a 0,844, pero se reparte distinto: \textbf{mono mejora} (de 0,868 a 0,958) y \textbf{poly empeora}
+        (de 0,864 a 0,740).
+  \item \textbf{Frente a la línea base}, el sistema gana en los dos tipos: +0,030 en mono y +0,050 en poly. En total gana +0,040, con IC95 de $-0{,}002$ a 0,082, que
+        roza el cero. La ventaja más clara está en el F1 de poly, de 0,471 a 0,573.
+  \item \textbf{El promedio de semillas funciona:} las semillas, una por una, van de 0,796 a 0,854 (tabla~\ref{tab:semillas}, anexo~C), y el promedio queda cerca de la mejor.
+\end{itemize}
+
+\paragraph{Frente a la literatura.} Deitsch \emph{et al.} [1] reportan 88,4\,\% de exactitud con una CNN profunda y 82,4\,\% con una SVM, pero con celdas al azar entre
+partes. Aquí se midió con paneles nunca vistos: 78,9\,\% de exactitud simple, y 90,7\,\% en mono. La comparación directa no es justa en ninguno de los dos sentidos:
+la partición al azar deja casi copias entre partes, y nuestra red es mucho más pequeña.
+
+\subsection{Los cuatro niveles de etiqueta}\avance{Avance 4}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{t3_niveles_prueba.png}
+\caption{Predicción de cada celda de prueba según su nivel en ELPV. Arriba, la fracción que el sistema marca como defectuosa.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l cc cc cc@{}}
+\toprule
+ & \multicolumn{2}{c}{Todas} & \multicolumn{2}{c}{Mono} & \multicolumn{2}{c}{Poly} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Etiqueta ELPV & Pred. media & Marcadas & Pred. media & Marcadas & Pred. media & Marcadas \\
+\midrule
+0\,\%   & 0,37 & 15\,\% & 0,23 & 3\,\%  & 0,45 & 23\,\% \\
+33\,\%  & 0,40 & 25\,\% & 0,25 & 0\,\%  & 0,47 & 38\,\% \\
+67\,\%  & 0,43 & 26\,\% & 0,35 & 14\,\% & 0,47 & 31\,\% \\
+100\,\% & 0,74 & 79\,\% & 0,85 & 89\,\% & 0,63 & 70\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Predicción media y fracción marcada como defectuosa por nivel de etiqueta, en prueba.}
+\end{table}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{En mono, la red separa casi por completo 0\,\% de 100\,\%} (3\,\% frente a 89\,\% marcadas). La predicción sube con el nivel, aunque la red nunca vio
+        los cuatro niveles como clases.
+  \item \textbf{En poly, las sanas forman una nube justo debajo del umbral}, con una media de 0,45 (en validación era 0,40). Un corrimiento así basta para que una de cada
+        cuatro sanas salga defectuosa. Es un problema de calibración entre paneles más que de orden: el AUC de poly (0,74) es mejor de lo que sugiere su F1.
+  \item \textbf{Sin las 59 celdas de etiqueta dudosa}, el AUC sube a 0,892 (mono 0,973, poly 0,799).
+\end{itemize}
+
+No se ajustó el umbral de poly con estos datos: la prueba es la única cifra honesta, y ajustarla con ella la volvería optimista.
+
+\subsection{Resumen por panel}\avance{Avance 4}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l l r r r r r c@{}}
+\toprule
+Panel & Tipo & Celdas & Defectuosas (ELPV) & Marcadas & F. pos. & F. neg. & AUC dentro del panel \\
+\midrule
+M04 & mono & 60 & 48 & 51 & 3 & 0 & 0,99 \\
+M10 & mono & 54 & 7 & 2 & 0 & 5 & 0,98 \\
+M18 & mono & 48 & 7 & 0 & 0 & 7 & 0,66 \\
+P03 & poly & 60 & 40 & 36 & 10 & 14 & 0,65 \\
+P06 & poly & 60 & 11 & 13 & 10 & 8 & 0,60 \\
+P18 & poly & 60 & 11 & 19 & 10 & 2 & 0,88 \\
+P25 & poly & 60 & 14 & 20 & 11 & 5 & 0,76 \\
+\bottomrule
+\end{tabular}
+\caption{Los 7 paneles de prueba. En todos, la detección encontró los busbars en el 100\,\% de las celdas.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{t4_paneles_prueba.png}
+\caption{Fracción de celdas defectuosas según ELPV (gris) y marcadas por el sistema (color), por panel.}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Para priorizar paneles, el sistema sirve:} en los 7, la fracción marcada queda a menos de 15 puntos de la real, y los paneles más dañados (M04 y P03) son
+        también los que más marca.
+  \item \textbf{M18 es el caso débil de mono:} sus 7 defectuosas salen como funcionales. Dos tienen etiqueta dudosa; las otras cinco son manchas pequeñas que los mapas no
+        marcan (área apagada entre 0,3 y 4,5\,\%).
+  \item \textbf{No hay ningún panel sin rejilla,} como M17. La ventaja de quitar los dedos, que venía de M17, no se pudo volver a comprobar aquí.
+\end{itemize}
+
+\subsection{Análisis de errores}\avance{Avance 4}
+
+Cada error se asignó, con una regla escrita, a la \emph{primera} etapa que lo explica:
+\begin{enumerate}[leftmargin=16pt]
+  \item \textbf{Etiqueta dudosa:} ELPV le da 33 o 67\,\%; ni el experto estaba seguro.
+  \item \textbf{Busbars:} el panel tiene rejilla y la detección no encontró ninguna banda en la celda.
+  \item \textbf{Mapas:} un falso negativo en el que los mapas no marcan nada, o un falso positivo en el que marcan algo en una celda sana.
+  \item \textbf{CNN:} los mapas marcan algo y la red dice funcional, o no marcan nada y la red dice defectuosa.
+\end{enumerate}
+«Los mapas marcan algo» quiere decir un largo de grietas o un área apagada por encima del percentil 95 de las celdas sanas de \emph{entrenamiento} del mismo tipo,
+con el pipeline congelado.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l cc cc cc@{}}
+\toprule
+ & \multicolumn{2}{c}{Mono} & \multicolumn{2}{c}{Poly} & \multicolumn{2}{c}{Todas} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Etapa & F. neg. & F. pos. & F. neg. & F. pos. & F. neg. & F. pos. \\
+\midrule
+Etiqueta dudosa & 6 & 0 & 11 & 9 & 17 & 9 \\
+Busbars & 0 & 0 & 0 & 0 & 0 & 0 \\
+Mapas & 6 & 0 & 15 & 14 & 21 & 14 \\
+CNN & 0 & 3 & 3 & 18 & 3 & 21 \\
+\midrule
+Total & 12 & 3 & 29 & 41 & 41 & 44 \\
+\bottomrule
+\end{tabular}
+\caption{Los 85 errores de prueba, por la primera etapa que los explica.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{t6_errores_por_etapa.png}
+\caption{Errores por etapa, mono y poly.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{t5_errores_prueba.png}
+\caption{Los errores más seguros de cada tipo: dos falsos negativos y dos falsos positivos. Fila 2: celda limpia con el déficit; en azul, la zona apagada. Fila 3:
+respuesta de Sato; en verde, lo que el mapa llama grieta.}
+\end{figure}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Los falsos negativos son de los mapas.} En 21 de los 24 con etiqueta segura, los mapas no marcan nada. Son defectos tenues o pequeños, como \#2436 y \#2439
+        de M18, con una mancha oscura de pocos píxeles en el borde superior. La regla de la celda sana del mapa de déficit cuida a poly, pero deja pasar estas manchas.
+  \item \textbf{Los falsos positivos de poly se reparten entre los mapas y la red.} En 14, el mapa toma el grano o los bordes oscuros por grieta o zona apagada (\#549,
+        \#570). En 18, el mapa no marca nada y la red cruza el umbral por su cuenta: son las sanas de la nube de 0,45.
+  \item \textbf{Ningún error viene de los busbars.} La detección v2 y el cierre no fallaron en prueba.
+  \item \textbf{En mono hay solo 3 falsos positivos,} y uno (\#518) tiene dos trazos oscuros reales que el experto no contó como defecto.
+\end{itemize}

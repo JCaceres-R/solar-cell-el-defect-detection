@@ -1,0 +1,113 @@
+% ==================================================================
+\section{Marco teórico}\label{sec:marco}
+
+\subsection{La imagen EL de una celda}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{b0a_anatomia_celda.png}
+\caption{Anatomía de una celda monocristalina sana (\#923). Los \textbf{busbars} son las barras horizontales que reúnen la corriente; los \textbf{dedos}, los hilos
+verticales que la recogen del silicio, uno cada 3,7 px, y en la imagen original casi no se ven. Las esquinas cortadas son normales en mono.}
+\label{fig:anatomia}
+\end{figure}
+
+Una celda de silicio funciona como un diodo grande. Al polarizarla en directo, los portadores se recombinan y emiten fotones de unos 1.150 nm. El brillo de cada
+punto es proporcional a la densidad local de portadores, así que una zona que no recibe corriente queda oscura. En la imagen EL aparecen tres tipos de estructura
+(figura~\ref{fig:anatomia}):
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Estructura normal:} los busbars, bandas oscuras horizontales de unos 8 px de alto, separadas unos 98 px si son tres y 143 px si son dos; los dedos,
+        líneas verticales muy tenues; y en mono, las esquinas cortadas.
+  \item \textbf{Textura:} en las celdas policristalinas, los granos del silicio tienen distinta eficiencia y dejan manchas y bordes oscuros.
+  \item \textbf{Defectos:} las \emph{grietas} son líneas oscuras finas, a menudo inclinadas; las \emph{zonas apagadas} son regiones extensas sin brillo, que suelen
+        aparecer cuando una grieta aísla un fragmento de la celda. ELPV no cuenta como defecto los dedos interrumpidos.
+\end{itemize}
+
+\subsection{Normalización fotométrica}
+
+Cada panel se fotografió con su propia exposición, así que el brillo absoluto de una celda dice más del panel que de la celda. La normalización divide cada
+píxel por un nivel de referencia robusto de la propia celda, el percentil 90 dentro de su máscara $M$:
+\begin{equation}\label{eq:norm}
+I_n(x,y)=\frac{I(x,y)}{P_{90}\{I(p):p\in M\}}.
+\end{equation}
+Se usa un percentil alto, y no la media, porque una celda con zonas apagadas tiene la media baja aunque su parte sana brille normal. Después de normalizar, 1,0
+corresponde al brillo de una zona sana.
+
+\subsection{Transformada de Fourier y filtros notch}
+
+La transformada discreta de Fourier descompone la imagen en sinusoides. Un patrón que se repite con período $P$ píxeles en la vertical concentra su energía en
+picos sobre el eje vertical del espectro [4], en las frecuencias $v=\pm k\,v_0$ con $v_0=N/P$ y $N=300$. Los busbars son justamente eso: bandas horizontales
+equiespaciadas. Un \textbf{filtro notch} anula esos picos y deja el resto:
+\begin{equation}\label{eq:notch}
+I_A=\mathcal{F}^{-1}\{H\cdot\mathcal{F}\{I_n\}\},\qquad
+H(u,v)=\prod_{k=1}^{K}\Big[1-e^{-\frac{u^2+(v-kv_0)^2}{2\sigma_n^2}}\Big]\Big[1-e^{-\frac{u^2+(v+kv_0)^2}{2\sigma_n^2}}\Big].
+\end{equation}
+Los agujeros gaussianos, en lugar de cortes abruptos, reducen las ondulaciones (\emph{ringing}) que deja un filtro ideal. La componente continua ($k=0$) no se toca
+para conservar el brillo medio. Una grieta casi no se afecta, porque su energía se reparte en muchas frecuencias. Hay dos riesgos: el filtro actúa sobre toda la
+imagen, y una grieta horizontal sí cae sobre el mismo eje que la rejilla.
+
+\subsection{Morfología matemática en escala de grises}
+
+Con un elemento estructurante $S$, la dilatación toma el máximo y la erosión el mínimo en el vecindario [4, 6]:
+\begin{equation}
+(f\oplus S)(x)=\max_{s\in S} f(x-s),\qquad (f\ominus S)(x)=\min_{s\in S} f(x+s).
+\end{equation}
+El \textbf{cierre} es una dilatación seguida de una erosión, $f\bullet S=(f\oplus S)\ominus S$. Rellena las estructuras oscuras en las que $S$ no cabe y deja intactas
+las más grandes. Con un elemento \emph{vertical} de altura $h$ mayor que el grosor del busbar, el cierre lo rellena con el brillo de arriba y de abajo:
+\begin{equation}\label{eq:cierre}
+I_B=I_n\bullet S_v,\qquad S_v\ \text{de } h\times1\ \text{px},\ h>w_b.
+\end{equation}
+Una mancha más alta que $h$ no se rellena. El cierre con un elemento horizontal corto ($1\times a$) hace lo mismo con los dedos. La diferencia entre el cierre y la
+imagen, $(f\bullet S)-f$, es el \textbf{sombrero negro} (\emph{black top-hat}): resalta lo oscuro y más estrecho que $S$, y se usó para detectar los busbars.
+
+\subsection{Detección de estructuras lineales: hessiano, Sato y Gabor}
+
+Una línea oscura fina es un valle: la intensidad sube en la dirección perpendicular a la línea y casi no cambia a lo largo de ella. La matriz hessiana de la imagen
+suavizada, $H_\sigma=\sigma^2\nabla^2(G_\sigma*I)$, lo describe con sus dos autovalores: en un valle, el autovalor transversal es grande y positivo y el longitudinal
+es cercano a cero. El \textbf{filtro de Sato} [5] responde con el autovalor transversal en los puntos con esa forma, y toma el máximo sobre varias escalas $\sigma$
+para encontrar líneas de distintos grosores. Sus escalas finas ($\sigma$ de 1 a 2 px) responden a grietas, pero también a cualquier borde oscuro: en las celdas
+poly, a los bordes de grano.
+
+El plan B de la propuesta para poly era un banco de \textbf{filtros de Gabor} [13]: núcleos alargados con orientación $\theta$,
+\begin{equation}
+g(x,y)=\exp\!\Big(-\frac{x'^2+\gamma^2y'^2}{2\sigma^2}\Big)\cos\!\Big(\frac{2\pi x'}{\lambda}\Big),\qquad x'=x\cos\theta+y\sin\theta,\ y'=-x\sin\theta+y\cos\theta,
+\end{equation}
+con $\gamma<1$ para alargarlos. Al tomar el máximo sobre orientaciones, premian los trazos rectos y castigan los que cambian de dirección, como los bordes de grano.
+
+\subsection{Redes convolucionales}
+
+Una red convolucional (CNN) aplica capas de filtros $3\times3$ aprendidos, seguidas de una no linealidad (ReLU) y de una reducción de resolución (\emph{max pooling}).
+Las primeras capas aprenden bordes y texturas; las siguientes, combinaciones cada vez más grandes. La normalización por lotes [8] estabiliza el entrenamiento y el
+\emph{dropout} reduce el sobreajuste. Al final, una agrupación espacial y unas capas densas dan una sola salida. Con pocos datos, como aquí (1.790 celdas de
+entrenamiento), conviene una red pequeña y una entrada que ya resalte lo importante.
+
+\subsection{Métricas de clasificación}
+
+Con la clase \emph{defectuosa} como positiva, la matriz de confusión cuenta los verdaderos positivos (VP), falsos positivos (FP), verdaderos negativos (VN) y falsos
+negativos (FN). Como solo el 31\,\% de las celdas son defectuosas, la exactitud simple engaña: responder siempre «funcional» acierta el 69\,\%. Por eso se usan:
+\begin{align}
+\text{Exactitud balanceada}&=\tfrac12\Big(\tfrac{VP}{VP+FN}+\tfrac{VN}{VN+FP}\Big),\\
+F_1\ \text{de la clase defectuosa}&=\frac{2\,VP}{2\,VP+FP+FN},
+\end{align}
+y el \textbf{área bajo la curva ROC} (AUC). La curva ROC recorre todos los umbrales posibles y grafica la tasa de verdaderos positivos contra la de falsos positivos.
+El AUC es la probabilidad de que una celda defectuosa elegida al azar reciba una predicción más alta que una funcional elegida al azar [9]: 0,5 es azar y 1 es
+separación perfecta. No depende del umbral ni de la proporción de clases.
+
+\subsection{Intervalos por \emph{bootstrap}}
+
+Para saber si una diferencia de AUC es real o ruido, se usa el \emph{bootstrap} [10]: se remuestrean con reemplazo las celdas, por separado dentro de cada clase,
+se recalcula la diferencia en cada remuestreo, y el intervalo del 95\,\% va del percentil 2,5 al 97,5. Si el intervalo no incluye el cero, la diferencia es
+significativa a ese nivel. Aquí se usan 2.000 remuestreos.
+
+\subsection{Fuga de información y partición por grupos}
+
+Si dos ejemplos casi idénticos quedan uno en entrenamiento y otro en prueba, el modelo puede acertar en prueba por memoria y la cifra sale inflada. En ELPV, las celdas
+vecinas de un panel vienen de obleas consecutivas del mismo lingote y se fotografiaron con la misma exposición, así que se parecen mucho. La solución es partir
+\textbf{por grupos}: todas las celdas de un panel van a la misma parte. Así la prueba mide lo que importa en la práctica: cómo funciona el sistema con un panel nuevo.
+
+\subsection{Trabajos previos}
+
+ELPV fue publicado por Buerhop-Lutz \emph{et al.} [2] y usado por Deitsch \emph{et al.} [1], que compararon una SVM sobre descriptores de imagen con una CNN profunda
+(VGG-19 ajustada). Reportan una exactitud de 82,44\,\% con la SVM y 88,42\,\% con la CNN, con una partición al azar por celda. En la sección~\ref{sec:datos} se ve que esa
+partición deja cientos de pares de celdas casi idénticas entre entrenamiento y prueba, así que sus cifras sirven de contexto pero no son comparables directamente
+con las nuestras.

@@ -1,0 +1,68 @@
+% ==================================================================
+\section{Discusión}\label{sec:discusion}
+
+\subsection{Qué funcionó}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Los mapas.} Darle a la red el déficit y las crestas en lugar de la celda cruda sube el AUC de 0,72 a 0,86 en validación. Es el resultado más claro del
+        proyecto, y responde al OE4: el procesamiento de imagen sí aporta, y aporta mucho.
+  \item \textbf{La detección de busbars v2.} Pasó del 12 al 100\,\% de rejillas exactas en validación, y en prueba no causó ningún error. Fue la base para que el notch y el
+        cierre se pudieran comparar en igualdad de condiciones.
+  \item \textbf{El cierre morfológico.} Para la red es tan bueno como el notch, y en imagen es mejor en las tres medidas: deja el 0,9\,\% del busbar frente al 5,9\,\%, no
+        altera el resto de la celda y es diez veces más rápido. Su costo, borrar el tramo de una grieta inclinada que cruza la banda, no se notó en el AUC.
+  \item \textbf{Mono.} En celdas monocristalinas el sistema llega a AUC 0,958 y exactitud balanceada de 89\,\% con paneles nunca vistos.
+  \item \textbf{Las reglas escritas de antemano.} Obligaron a aceptar resultados incómodos (quitar los dedos, no tocar el umbral de poly) y a explicarlos, en lugar de
+        elegir lo que mejor saliera. Por eso las cifras finales son creíbles.
+\end{itemize}
+
+\subsection{Qué no funcionó tan bien}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Poly.} El grano del silicio policristalino se parece a una grieta, y ningún filtro probado (Sato a varias escalas, Gabor, filtro de rectitud) lo separó
+        bien. En prueba, el AUC de poly cae a 0,740, y sus celdas sanas se acercan al umbral.
+  \item \textbf{La calibración entre paneles.} En poly, la predicción media de las sanas va de 0,43 (P18) a 0,49 (P03). La normalización igualó el brillo, pero no la
+        textura; cada panel de poly tiene su propio grano.
+  \item \textbf{Los defectos pequeños en mono.} La regla de la celda sana del mapa de déficit evita que pinte el grano de poly, pero deja pasar manchas de pocos píxeles,
+        como las de M18.
+\end{itemize}
+
+\subsection{Validación frente a prueba}
+
+Que mono mejore de 0,868 a 0,958 y poly empeore de 0,864 a 0,740 no quiere decir que el sistema sea mejor en un conjunto que en otro, sino que con 7 paneles el
+resultado depende mucho de qué paneles tocaron. En validación, mono incluía a M17, un panel sin busbars y con solo 6 defectuosas, que bajaba su AUC; sin él, mono daba
+0,925. En prueba, los tres paneles mono tienen rejilla y dos de ellos son muy fáciles (M04 y M10, AUC 0,99 y 0,98). En poly pasa lo contrario: P03 y P06 son difíciles
+(0,65 y 0,60). El AUC total, que promedia esos efectos, solo baja de 0,859 a 0,844.
+
+\subsection{Lecciones}
+
+\begin{enumerate}[leftmargin=16pt]
+  \item \textbf{Partir por panel cambia las cifras.} La misma línea base da AUC 0,84 con una partición al azar y 0,78 por panel. Las cifras publicadas con particiones al
+        azar no miden lo mismo.
+  \item \textbf{Un solo panel puede mover una conclusión.} M17 hizo que «no quitar busbars» pareciera lo mejor en mono, y que quitar los dedos ganara la regla.
+        Reportar con y sin él fue lo que permitió verlo.
+  \item \textbf{Los atajos aparecen donde no se buscan.} El brillo crudo parecía una buena característica (AUC 0,78), pero dentro de un panel apenas separa (0,62).
+  \item \textbf{Medir lo que el mapa no ve.} Los criterios de imagen de la propuesta no veían lo que cada método borra dentro de la banda; las grietas sintéticas sí.
+\end{enumerate}
+
+\subsection{Los riesgos de la propuesta, a posteriori}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{4.6cm} X@{}}
+\toprule
+Riesgo previsto & Qué pasó \\
+\midrule
+Sato confunde bordes de grano con grietas en poly & Se confirmó. Gabor no lo resolvió; es la principal fuente de error en prueba \\
+El cierre de dedos borra grietas verticales finas & Se confirmó con $1\times5$ y $1\times7$; $1\times3$ las debilita un 9\,\% en los trazos reales \\
+El notch deja \emph{ringing} & Se confirmó en celdas con bordes fuertes; también deja la banda a medias en rejillas punteadas \\
+Celdas con 2 busbars en lugar de 3 & Resuelto con la detección por geometría de la rejilla; el notch funciona igual con dos \\
+Paneles mal reconstruidos (fuga) & Controlado: 0 pares casi idénticos entre partes \\
+La CNN no supera a la línea base & Supera en AUC (+0,040) y en F1 de poly, aunque el IC95 de la diferencia total roza el cero \\
+Alguien mira la prueba antes de tiempo & No pasó: se abrió una vez, después del commit del sistema congelado \\
+\midrule
+\textbf{No previsto:} el brillo crudo como atajo & Se encontró en la semana 1; la red solo ve imágenes normalizadas \\
+\textbf{No previsto:} un panel sin busbars (M17) & Se encontró en la semana 2; mono se reportó con y sin él \\
+\bottomrule
+\end{tabularx}
+\caption{Los riesgos de la tabla 5 de la propuesta y lo que pasó con cada uno.}
+\end{table}

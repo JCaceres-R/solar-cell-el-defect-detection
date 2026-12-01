@@ -1,0 +1,85 @@
+% ==================================================================
+\section{Introducción}
+
+\subsection{Contexto}
+
+Un panel solar está hecho de celdas de silicio conectadas en serie. Durante la fabricación, el transporte y la instalación, y con los años a la intemperie, las
+celdas sufren \textbf{microgrietas}, \textbf{zonas eléctricamente desconectadas} y fallas de soldadura. Muchos de estos defectos no se ven a simple vista, pero
+bajan la potencia del panel y pueden crecer con el tiempo.
+
+La \textbf{electroluminiscencia (EL)} es la forma estándar de verlos. Se inyecta corriente al panel en un cuarto oscuro y la celda, que funciona como un diodo,
+emite una luz infrarroja débil que capta una cámara sensible al infrarrojo cercano. Las zonas sanas brillan; donde la corriente no llega, por una grieta que
+aísla un fragmento o por una zona degradada, la imagen queda oscura. Es, en la práctica, una radiografía del panel.
+
+Las plantas solares y los fabricantes revisan miles de celdas con esta técnica. Hacerlo a ojo es lento, cansado y subjetivo: dos expertos pueden no estar de acuerdo,
+y el mismo experto puede dudar. Un sistema automático que diga qué celdas revisar ahorra tiempo y hace la revisión más consistente.
+
+\subsection{El problema y por qué es difícil}
+
+La entrada es la imagen EL de una celda, ya recortada y enderezada, junto con su tipo (monocristalina o policristalina). La salida es un veredicto:
+\textbf{funcional} o \textbf{defectuosa}, con su probabilidad. Lo que hace difícil el problema es que la imagen tiene mucha estructura oscura que \emph{no} es un defecto:
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Los busbars}, dos o tres barras horizontales que recogen la corriente, son bandas oscuras en todas las celdas.
+  \item \textbf{Los dedos}, hilos verticales muy finos, dejan un patrón periódico tenue.
+  \item \textbf{El grano del silicio policristalino} forma manchas y bordes oscuros que se parecen mucho a una grieta.
+  \item \textbf{La exposición cambia de un panel a otro}: la misma celda sana puede verse 1,8 veces más brillante en un panel que en otro.
+\end{itemize}
+
+Además, las etiquetas son de un solo experto y no dicen \emph{dónde} está el defecto, solo si la celda lo tiene. Y las celdas de un mismo panel se parecen tanto
+entre sí que un modelo puede aprender a reconocer el panel en lugar del defecto.
+
+\subsection{Enfoque}
+
+El curso pide un sistema construido principalmente con técnicas de procesamiento de imágenes. Por eso el diseño pone la red al final y le entrega la imagen ya
+procesada. Las etapas de imagen quitan lo que no es defecto (la exposición, los busbars y los dedos) y realzan lo que sí lo es (las líneas oscuras finas y las
+zonas que perdieron brillo). La red convolucional recibe esos mapas y aprende a combinarlos. Así cada etapa se puede medir por separado, y se puede responder
+cuánto aporta el procesamiento de imagen frente a darle a la red la celda sin tocar.
+
+\subsection{Aportes}
+
+\begin{enumerate}[leftmargin=16pt]
+  \item Un sistema completo, de la imagen cruda al veredicto, que corre en unos 0,18 s por celda y viene con una aplicación de demostración.
+  \item La reconstrucción de los 44 paneles de ELPV, que el conjunto no documenta, y el hallazgo de 5 pares de paneles fotografiados dos veces. Con eso se armó una
+        partición por panel sin fuga: 0 pares de celdas casi idénticas entre partes, frente a 498 con una partición al azar.
+  \item Una comparación controlada, con criterios y regla fijados de antemano, entre el filtro notch en Fourier y el cierre morfológico para quitar los busbars.
+  \item Una medición honesta: el conjunto de prueba se abrió una sola vez, con el sistema congelado, y los errores se analizaron etapa por etapa.
+  \item Dos hallazgos sobre el conjunto: el brillo crudo funciona como un atajo hacia la exposición de cada panel, y un panel de validación (M17) no tiene busbars.
+\end{enumerate}
+
+\subsection{Organización del documento}
+
+La sección~\ref{sec:marco} resume la teoría de cada técnica. La sección~\ref{sec:datos} describe el conjunto ELPV y su análisis exploratorio, y la
+sección~\ref{sec:metodologia}, la partición y las reglas de trabajo. Las secciones~\ref{sec:preproc} a \ref{sec:cnn} recorren el sistema etapa por etapa, en el orden en
+que se construyó: preprocesamiento y busbars, línea base y mapas, y la red con la elección del método. La sección~\ref{sec:prueba} presenta la medición en prueba y el
+análisis de errores, y la sección~\ref{sec:aplicacion}, la aplicación. Cierran la discusión, el cumplimiento de objetivos y las conclusiones. Los anexos tienen los
+parámetros del sistema congelado y los pasos para reproducir cada cifra.
+
+% ==================================================================
+\section{Objetivos y alcance}
+
+\subsection{Objetivo general}
+Clasificar celdas solares como funcionales o defectuosas a partir de imágenes EL, con un sistema construido principalmente con las técnicas de procesamiento de imágenes
+vistas en el curso. Por cada celda, el sistema entrega:
+\begin{enumerate}[leftmargin=16pt]
+  \item el \textbf{veredicto}, funcional o defectuosa, con su probabilidad. Es lo único que se evalúa con métricas;
+  \item un \textbf{mapa} de grietas y zonas apagadas superpuesto a la imagen (apoyo visual);
+  \item \textbf{medidas} del daño: área apagada y longitud de las grietas (apoyo visual).
+\end{enumerate}
+El mapa y las medidas no se evalúan con métricas porque ELPV no dice dónde está el defecto.
+
+\subsection{Objetivos específicos}
+\begin{description}[leftmargin=36pt,style=nextline]
+  \item[OE1] Diseñar un preprocesamiento que normalice el brillo de cada celda y retire la estructura normal (busbars y dedos) sin borrar defectos.
+  \item[OE2] Comparar, con métricas definidas de antemano, dos formas de quitar los busbars: filtrado notch en frecuencia y cierre morfológico.
+  \item[OE3] Construir mapas de grietas y de zonas apagadas con filtros de crestas y umbralización, que sirvan de entrada a la red y de apoyo visual.
+  \item[OE4] Clasificar con una CNN pequeña y medir cuánto aporta el preprocesamiento, entrenándola con la imagen procesada y con la original.
+\end{description}
+Si el tiempo alcanzaba: predecir los cuatro niveles de etiqueta del experto, resumir cuántas celdas fallan por panel y correr la inferencia en una tarjeta Hailo.
+
+\subsection{Alcance}
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Dentro:} celdas individuales de ELPV, ya recortadas a $300\times300$ px; los dos tipos de celda; clasificación en dos clases.
+  \item \textbf{Fuera:} tomar imágenes propias (hace falta una fuente de corriente, una cámara infrarroja y un cuarto oscuro), segmentar las celdas en el panel
+        completo, y localizar el defecto con una anotación de referencia, que ELPV no tiene.
+\end{itemize}

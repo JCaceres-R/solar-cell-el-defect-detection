@@ -1,0 +1,150 @@
+% Informe final · Detección de celdas solares defectuosas en imágenes EL · PDI 2026-III
+% Documento completo del proyecto, de la propuesta a la prueba. Reúne y amplía los Avances 1 a 4.
+% Compilar con XeLaTeX desde esta carpeta:  latexmk -xelatex informe.tex
+% Todas las figuras y cifras salen de los scripts del repo (anexo B).
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage[a4paper,top=2.1cm,bottom=2cm,left=2.3cm,right=2.3cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx,multirow,longtable}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../../reports/figures/}{../comun/}{../../reports/demo/}}
+
+\definecolor{ud}{RGB}{128,57,61}
+\definecolor{udsoft}{RGB}{242,230,231}
+\definecolor{tinta}{RGB}{50,50,50}
+\definecolor{gris}{RGB}{120,120,120}
+\definecolor{okc}{RGB}{27,140,96}
+
+\captionsetup{font=small,labelfont={bf,color=ud},labelsep=period}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{3.5pt}
+\setlength{\intextsep}{7pt plus 2pt}
+\captionsetup{skip=3pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.08}
+
+\titleformat{\section}{\Large\bfseries\color{ud}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{tinta}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{tinta}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{7pt}{3pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gris}Celdas solares defectuosas en imágenes EL}
+\fancyhead[R]{\small\color{gris}Informe final · PDI 2026-III}
+\fancyfoot[C]{\small\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{decision}[1]{enhanced,breakable,colback=udsoft,colframe=ud,boxrule=0.6pt,arc=1pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,coltitle=white,title={#1}}
+\newtcolorbox{ojo}[1]{enhanced,breakable,colback=white,colframe=ud,boxrule=0.6pt,arc=1pt,
+  borderline west={3pt}{0pt}{ud},left=8pt,right=6pt,top=4pt,bottom=4pt,
+  fontupper=\small,title={#1},fonttitle=\bfseries\small,coltitle=ud,colbacktitle=white,attach title to upper={\quad}}
+
+\newcommand{\hecho}{{\color{okc}$\checkmark$}}
+\newcommand{\cifra}[2]{\begin{minipage}[t]{0.235\textwidth}\centering{\color{ud}\fontsize{20}{22}\selectfont #1}\par\vspace{2pt}{\footnotesize #2}\end{minipage}}
+\newcommand{\avance}[1]{\hfill{\normalsize\mdseries\color{gris}#1}}
+
+\begin{document}
+
+% ================================================================== portada
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[ud] (current page.north west) rectangle ([yshift=-0.6cm]current page.north east);
+  \node[anchor=south east,inner sep=0,opacity=0.12] at ([xshift=-0.3cm,yshift=1.4cm]current page.south east)
+    {\includegraphics[height=0.3\paperheight]{edificio.png}};
+\end{tikzpicture}
+\vspace*{1.2cm}
+\includegraphics[height=2.4cm]{logo.png}\par
+\vspace{1.4cm}
+{\color{gris}\small PROCESAMIENTO DIGITAL DE IMÁGENES · PROYECTO FINAL · 2026-III}\par\vspace{0.4cm}
+{\color{ud}\fontsize{26}{31}\selectfont Detección de celdas solares defectuosas\\[2pt] en imágenes de electroluminiscencia}\par\vspace{0.6cm}
+{\Large\color{tinta}Informe final}\par\vspace{0.2cm}
+{\large\color{gris}Procesamiento de imagen con una CNN pequeña como última etapa,\\ medido con paneles que el sistema nunca vio}\par
+\vspace{1.6cm}
+{\large
+\begin{tabular}{@{}l@{\hspace{2em}}r@{}}
+  Joel Eduardo Reyes Barrios & 20212005011\\
+  Johan Sebastián Cáceres Rodríguez & 20212005111\\
+  Hosman Javier Nieto Cruz & 20212005117
+\end{tabular}}\par
+\vspace{1.2cm}
+{\color{tinta}Universidad Distrital Francisco José de Caldas\\ Facultad de Ingeniería}\par\vspace{0.2cm}
+{\color{gris}Bogotá, diciembre de 2026}\par
+\vfill
+{\footnotesize\color{gris}Repositorio: \texttt{solar-cell-el-defect-detection}. Todas las cifras y figuras de este documento salen de los scripts del repositorio
+(anexo B). Imágenes del conjunto ELPV, licencia CC BY-NC-SA 4.0.}
+\end{titlepage}
+
+% ================================================================== resumen
+\section*{Resumen}
+\addcontentsline{toc}{section}{Resumen}
+
+Las imágenes de electroluminiscencia (EL) muestran las grietas y las zonas desconectadas de una celda solar como regiones oscuras, pero revisarlas a ojo es lento
+y subjetivo. Este proyecto construye un sistema que clasifica cada celda como \textbf{funcional} o \textbf{defectuosa} a partir de su imagen EL, usando el
+conjunto público ELPV (2.624 celdas de 44 paneles). El procesamiento de imagen hace el trabajo pesado: normaliza el brillo de cada celda, detecta y borra los
+busbars, atenúa los dedos y construye dos mapas, uno de grietas (filtro de crestas de Sato) y otro de zonas apagadas (déficit de brillo). Una red convolucional
+pequeña, la única etapa aprendida de extremo a extremo, decide sobre esos mapas.
+
+El trabajo tuvo tres reglas: partir los datos \emph{por panel} para que el sistema se mida con paneles que nunca vio; tomar cada decisión con una regla escrita
+antes de ver su resultado, y medir el conjunto de prueba \emph{una sola vez}. Así se compararon dos formas de quitar los busbars, un filtro notch en el
+dominio de Fourier y un cierre morfológico. Quedaron empatadas en el AUC de la red, y el cierre ganó en los tres criterios de imagen. En prueba, el sistema
+congelado alcanza un AUC de \textbf{0,844} (IC95 de 0,80 a 0,88): \textbf{0,958} en celdas monocristalinas y \textbf{0,740} en policristalinas, frente a 0,804 de
+una línea base con características y regresión logística. Los mapas le aportan a la red +0,115 de AUC frente a la celda sin procesar. La principal limitación
+es el grano del silicio policristalino, que se parece a una grieta y desplaza la predicción de las celdas sanas hacia el umbral.
+
+\vspace{6pt}
+\noindent
+\cifra{0,844}{AUC en prueba, 402 celdas de 7 paneles no vistos}\hfill
+\cifra{0,958 / 0,740}{AUC en prueba, mono / poly}\hfill
+\cifra{+0,115}{AUC que aportan los mapas frente a la celda cruda}\hfill
+\cifra{0 \textit{vs.} 498}{pares casi idénticos entre partes: por panel frente a al azar}
+
+\vspace{8pt}
+\textbf{Palabras clave:} electroluminiscencia, celdas fotovoltaicas, filtro notch, morfología matemática, filtro de Sato, red convolucional, fuga de información.
+
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+{\small
+We classify photovoltaic cells as functional or defective from electroluminescence images of the public ELPV dataset (2,624 cells, 44 modules). Image processing
+does most of the work: per-cell brightness normalisation, busbar detection and removal, finger suppression, and two defect maps (Sato ridge filter for cracks,
+brightness deficit for inactive areas); a small CNN takes the maps as input. Data are split by module, every design choice follows a rule fixed before seeing
+its outcome, and the test set is measured once. A Fourier notch filter and a morphological closing tie on the CNN's AUC for busbar removal; closing wins the
+three image criteria. On seven unseen modules the frozen system reaches AUC 0.844 (0.958 mono, 0.740 poly), against 0.804 for a feature-based baseline; the maps
+add 0.115 AUC over the raw cell. Grain texture in multicrystalline cells is the main source of error.}
+
+\newpage
+\tableofcontents
+\newpage
+
+\input{secciones/01_introduccion}
+\input{secciones/02_marco}
+\input{secciones/03_datos}
+\input{secciones/04_metodologia}
+\input{secciones/05_preprocesamiento}
+\input{secciones/06_linea_base_y_mapas}
+\input{secciones/07_cnn}
+\input{secciones/08_prueba}
+\input{secciones/09_aplicacion}
+\input{secciones/10_discusion}
+\input{secciones/11_cierre}
+\input{secciones/12_referencias}
+\input{secciones/13_anexos}
+
+\end{document}

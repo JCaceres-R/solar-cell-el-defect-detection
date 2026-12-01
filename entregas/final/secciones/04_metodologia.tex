@@ -1,0 +1,91 @@
+% ==================================================================
+\section{Metodología}\label{sec:metodologia}
+
+\subsection{Reglas de trabajo}
+
+Tres reglas guiaron todo el proyecto, porque sin ellas las cifras finales no serían creíbles:
+
+\begin{enumerate}[leftmargin=16pt]
+  \item \textbf{Cada parte de los datos tiene un uso.} Entrenamiento ajusta todo: parámetros de imagen, umbrales, plantillas de máscara, pesos de la red y su
+        normalización. Validación compara alternativas y elige. Prueba se mide \emph{una sola vez}, con el sistema congelado.
+  \item \textbf{Las decisiones se toman con una regla escrita antes de ver el resultado.} Así, la elección entre notch y cierre, y si se quitan los dedos, no
+        dependieron de mirar qué salía mejor.
+  \item \textbf{Toda cifra y toda figura sale de un script del repositorio.} Nada se copia a mano. El anexo~B lista qué script produce qué.
+\end{enumerate}
+
+\subsection{Partición por panel}
+
+La unidad que no se divide es el \textbf{grupo}: el panel, con dos excepciones. Los paneles gemelos van juntos, y el bloque ambiguo P13–P17 forma un solo grupo con su
+gemelo P22. Quedan 35 grupos. El bloque grande (350 celdas) va siempre a entrenamiento, porque en prueba sería casi toda la parte. Validación y prueba reciben cada
+una cerca del 15\,\% de las celdas de cada tipo. Entre 300.000 asignaciones al azar (semilla 2026) se eligió la que mejor conserva la mezcla de las cuatro
+etiquetas por tipo, con al menos 10 celdas de 67\,\% en validación y en prueba.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l r r r r r r r r r r@{}}
+\toprule
+Parte & Paneles & Celdas & Mono & Poly & 0\,\% & 33\,\% & 67\,\% & 100\,\% & Func. / def. & \% def. \\
+\midrule
+Entrenamiento & 30 & 1.790 & 720 & 1.070 & 1.043 & 219 & 59 & 469 & 1.262 / 528 & 29,5 \\
+Validación    &  7 &   432 & 192 &   240 &   237 &  40 & 24 & 131 &   277 / 155 & 35,9 \\
+Prueba        &  7 &   402 & 162 &   240 &   228 &  36 & 23 & 115 &   264 / 138 & 34,3 \\
+\bottomrule
+\end{tabular}
+\caption{La partición congelada (\texttt{data/particion.csv}). Validación: M03, M09, M17, P02, P08, P10 y P24. Prueba: M04, M10, M18, P03, P06, P18 y P25.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{p2_paneles_particion.png}
+\caption{Los 44 paneles reconstruidos y la parte a la que fue cada uno. Las barras punteadas son paneles gemelos, que van con su par.}
+\end{figure}
+
+\paragraph{Control de fuga.} Se cuentan los pares de celdas casi idénticas que quedan en partes distintas, y se compara con una partición al azar por celda (70/15/15,
+estratificada), que es el error típico:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Umbral de correlación & Pares & Entre partes, \textbf{por panel} & Entre partes, al azar por celda \\
+\midrule
+$r>0{,}95$ & 1.193 & \textbf{0} & 498 \\
+$r>0{,}90$ & 4.118 & \textbf{7} & 1.769 \\
+\bottomrule
+\end{tabular}
+\caption{Pares de celdas casi idénticas repartidos entre partes.}
+\end{table}
+
+Con una partición al azar, cientos de celdas de prueba tendrían una casi copia en entrenamiento. Con la partición por panel no queda ninguna con $r>0{,}95$. El costo
+es que validación y prueba tienen algo más de defectuosas (36 y 34\,\%) que entrenamiento (30\,\%), porque con 44 paneles tan distintos no se puede igualar más sin
+romper grupos. Las métricas balanceadas no dependen de esa proporción.
+
+\subsection{Cronograma}
+
+El proyecto siguió el cronograma de cinco semanas de la propuesta, con un avance escrito y presentado al final de cada una:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l X l@{}}
+\toprule
+Semana & Tema & Qué se hizo & Entrega \\
+\midrule
+1 · 9–15 nov  & Datos     & EDA, paneles, partición, máscara, normalización, línea base, GPU & Avance 1 \\
+2 · 16–22 nov & Busbars   & Detección v2, notch y cierre, criterios de imagen, dedos & Avance 2 \\
+3 · 23–29 nov & Mapas y CNN & Mapas de grietas y zonas apagadas; 30 corridas de la CNN; elección y congelación & Avance 3 \\
+4 · 30 nov–6 dic & Prueba & Medición única, análisis de errores, aplicación & Avance 4 \\
+5 · 7–13 dic  & Cierre    & Informe final, presentación y demo & Sustentación \\
+\bottomrule
+\end{tabularx}
+\caption{Cronograma (tabla 6 de la propuesta) y lo que se entregó en cada semana.}
+\end{table}
+
+\subsection{Entorno}
+
+\begin{itemize}[leftmargin=14pt]
+  \item \textbf{Software:} Python 3.13 y 3.14 con NumPy, SciPy, OpenCV, scikit-image, scikit-learn y Matplotlib; PyTorch 2.14 para la red. Las versiones exactas
+        están en \texttt{requirements*.txt}.
+  \item \textbf{Equipo local:} portátil con GPU NVIDIA GTX 1650 de 4 GB (CUDA 13), usado para la inferencia, la medición en prueba y la demo.
+  \item \textbf{Entrenamiento:} las 30 corridas de la red se hicieron en una máquina virtual Linux de 8 CPU y sin GPU, unos 73 min por corrida y 37 h en total, con
+        un guion reanudable (\texttt{scripts/vm/run\_cnn\_vm.sh}). Todas las corridas usan el mismo equipo, la misma red y las mismas épocas.
+\end{itemize}

@@ -1,0 +1,116 @@
+% ==================================================================
+\clearpage
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section{Parámetros del sistema congelado}
+
+Todos se fijaron con entrenamiento, salvo la variante, la época de cada red y la decisión de quitar los dedos, que se eligieron en validación con las reglas descritas.
+
+\begin{longtable}{@{}>{\raggedright}p{3.4cm} >{\raggedright}p{6.4cm} p{4.6cm}@{}}
+\toprule
+Etapa & Parámetro & Valor \\
+\midrule
+\endhead
+Plantilla de máscara & umbral sobre la mediana del tipo; cierre vertical; erosión; margen & 60\,\% del P90; 25 px; $9\times9$; 14 px \\
+Máscara de la celda & suavizado; umbral; cierre; erosión de la envolvente & $\sigma=3$; 50\,\% del P90; $31\times31$; $17\times17$ \\
+Respaldo de máscara & usar la plantilla si la máscara cubre menos de & 90\,\% de la plantilla \\
+Normalización & referencia & percentil 90 en la máscara \\
+\midrule
+Detección de busbars & sombrero negro vertical; contraste mínimo; cobertura mínima; grosor máximo & 27 px; 0,06; 60\,\% del ancho (hundimiento $>$ 0,03); 16 px \\
+ & separación con 3 / 2 busbars; tolerancia al centro; margen de la banda & 90–106 / 132–158 px; $\pm12$ px; 3 px \\
+Busbars: cierre B & elemento vertical & $21\times1$ px, solo en las filas de busbar \\
+Dedos & cierre horizontal & $1\times3$ px \\
+\midrule
+Déficit $D$ & suavizado; umbral de zona apagada & $\sigma=2$ px; 0,15 mono, 0,40 poly \\
+Grietas & detector; umbral; largo mínimo; rectitud & Sato $\sigma\in\{1,2\}$; mediana + 4 MAD; 30 px; sin filtro \\
+\midrule
+Entrada de la red & tamaño; escalas de $I_c$, $D$, $R$ & $3\times128\times128$; 1,2, 1,0, 0,15 \\
+Red & arquitectura; parámetros & v2, 5 bloques (32–256); 1.890.913 \\
+Entrenamiento & optimizador; tasa; épocas; lote & AdamW, \emph{one-cycle} hasta $3\cdot10^{-3}$; 40; 32 \\
+Predicción & vistas; semillas; umbral & imagen + 2 volteos; 0–4, promedio; 0,5 \\
+\bottomrule
+\end{longtable}
+
+\section{Cómo reproducir cada cifra}
+
+Requiere Python 3.13 o 3.14. Desde la raíz del repositorio:
+
+\begin{ojo}{Entorno.}
+\texttt{python -m venv .venv}, activar, y \texttt{pip install -r requirements.txt}, que instala también las imágenes (paquete \texttt{elpv-dataset}). Para la red,
+además, \texttt{requirements-cnn.txt} (PyTorch según la CUDA de la máquina).
+\end{ojo}
+
+{\small
+\begin{longtable}{@{}>{\ttfamily\raggedright}p{6.2cm} >{\raggedright}p{6.4cm} r@{}}
+\toprule
+\normalfont Script & Qué produce & Tiempo \\
+\midrule
+\endhead
+00\_crear\_particion.py & metadatos, partición congelada (debe salir idéntica), figuras p* & 4 min \\
+notebooks/01\_EDA.ipynb & análisis exploratorio, figuras e* & 3 min \\
+01\_preprocesar\_todo.py & pipeline de la línea base sobre todas las celdas & 3–5 min \\
+02\_evaluar\_caracteristicas.py & línea base: AUC por característica y logística (f1, f4) & -- \\
+03\_figuras\_pipeline.py & figura paso a paso de la línea base (f2, f3) & -- \\
+05\_medir\_mascara\_normalizacion.py & máscara, normalización y atajo de brillo (n*) & 1 min \\
+06\_figuras\_anatomia.py & anatomía de la celda y por qué quitar la rejilla (b0*) & -- \\
+07\_comparar\_busbars.py & detección v2, notch y cierre, criterios 1, 2 y 4 (b1–b6) & 4 min \\
+08\_exportar\_web.py & página interactiva de busbars del Avance 2 & -- \\
+09\_grietas\_verticales.py & dedos y grietas verticales (b4*) & 3 min \\
+10\_mapas.py & barrido y mapas (m*); la primera vez calcula y guarda los mapas & 12 min \\
+11\_tensores\_cnn.py & entrada de la red para las 6 variantes & 6 min \\
+12\_cnn.py todas & las 30 corridas de la red (en la máquina virtual, \texttt{scripts/vm/run\_cnn\_vm.sh}) & 37 h CPU \\
+13\_comparar\_cnn.py & regla de decisión, figuras c* & -- \\
+TEST=1 11\_tensores\_cnn.py & agrega la prueba a la entrada de la red & 6 min \\
+14\_prueba.py & medición única, errores y paneles (t*) & 3 min \\
+15\_demo.py & aplicación de demostración & -- \\
+\bottomrule
+\end{longtable}
+}
+
+Los pesos del sistema congelado están versionados en \texttt{modelos/cnn\_v2/}, así que la prueba y la demo no requieren reentrenar. Las métricas quedan en
+\texttt{reports/metricas/} (\texttt{semana1\_*.json} a \texttt{semana4\_prueba.json}) y las figuras en \texttt{reports/figures/}.
+
+\textbf{Verificación.} Desde un clon limpio, la cadena de la partición a la prueba (00, 01, 02, 11 con la prueba y 14) reproduce exactamente las métricas de este
+informe (AUC 0,84442 en total, 0,95758 en mono y 0,73997 en poly; línea base 0,80438) en unos 11 minutos, y la partición sale idéntica.
+
+\section{Resultados por semilla}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l ccccc c@{}}
+\toprule
+AUC & Semilla 0 & 1 & 2 & 3 & 4 & Promedio de las 5 \\
+\midrule
+Validación, todas & 0,842 & 0,857 & 0,832 & 0,829 & 0,853 & 0,859 \\
+Prueba, todas & 0,844 & 0,826 & 0,796 & 0,854 & 0,849 & 0,844 \\
+Prueba, mono & 0,947 & 0,947 & 0,903 & 0,949 & 0,949 & 0,958 \\
+Prueba, poly & 0,743 & 0,708 & 0,671 & 0,763 & 0,737 & 0,740 \\
+\bottomrule
+\end{tabular}
+\caption{El sistema congelado (B + dedos), semilla por semilla. Mejores épocas: 36, 24, 18, 34 y 36.}
+\label{tab:semillas}
+\end{table}
+
+\section{Estructura del repositorio}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily}p{4.4cm} X@{}}
+\toprule
+\normalfont Carpeta o archivo & Contenido \\
+\midrule
+data/ & metadatos y partición congelada (\texttt{particion.csv}) \\
+docs/ & ficha del conjunto, EDA, partición, plan semanal, propuesta, guía de la máquina virtual \\
+src/datos.py & carga, metadatos, reconstrucción de paneles, gemelos \\
+src/particion.py & partición por grupos y control de fuga \\
+src/preproc.py & pipeline de la línea base \\
+src/busbars.py & detección v2, notch y cierre \\
+src/mapas.py & mapas de déficit y crestas, entrada de la red \\
+src/sistema.py & el sistema congelado de punta a punta \\
+scripts/ & 00 a 15, en orden, más \texttt{vm/run\_cnn\_vm.sh} \\
+modelos/cnn\_v2/ & pesos de las 5 redes y normalización de entrenamiento \\
+reports/ & figuras, métricas, registro de la máquina virtual y láminas de la demo \\
+entregas/ & avances 1 a 4 e informe y presentación finales (LaTeX y PDF) \\
+\bottomrule
+\end{tabularx}
+\end{table}

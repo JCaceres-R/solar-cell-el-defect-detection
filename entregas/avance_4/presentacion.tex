@@ -1,0 +1,309 @@
+% Avance 4 · Detección de celdas solares defectuosas en imágenes EL · PDI 2026-III
+% Compilar desde esta carpeta:  latexmk -pdf presentacion.tex
+% Mismo estilo que la presentación de la propuesta. Figuras: reports/figures (generadas por los scripts).
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\graphicspath{{../../reports/figures/}{../comun/}{../../reports/demo/}}
+
+% ------------------------------------------------------------------ estilo (igual a la propuesta)
+\definecolor{ud}{RGB}{128,57,61}
+\definecolor{udsoft}{RGB}{242,230,231}
+\definecolor{tinta}{RGB}{64,64,64}
+\definecolor{gris}{RGB}{120,120,120}
+\definecolor{caja}{RGB}{244,244,244}
+\definecolor{okc}{RGB}{27,140,96}
+
+\usefonttheme{serif}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=tinta}
+\setbeamercolor{structure}{fg=ud}
+\setbeamercolor{alerted text}{fg=ud}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\small}
+
+\setbeamertemplate{frametitle}{%
+  \vskip0.25cm
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=-0.15cm]{frametitle}%
+    \begin{minipage}[c]{1.75cm}\centering\includegraphics[height=1.15cm]{logo.png}\end{minipage}%
+    \hspace{0.35cm}%
+    \begin{minipage}[c]{0.78\paperwidth}
+      {\usebeamerfont{frametitle}\color{ud}\insertframetitle}\par
+      {\usebeamerfont{framesubtitle}\mdseries\color{ud}\insertframesubtitle}
+    \end{minipage}%
+  \end{beamercolorbox}%
+  \vskip0.1cm
+}
+\setbeamertemplate{footline}{%
+  \hspace{0.45cm}{\color{gris}\scriptsize Avance 4 · Semana 4}\hfill{\color{gris}\scriptsize\insertframenumber}\hspace{0.45cm}\vspace{0.35cm}}
+\setbeamertemplate{itemize item}{\color{ud}\raisebox{0.15ex}{\small$\bullet$}}
+\setbeamertemplate{enumerate item}{\color{ud}\insertenumlabel.}
+\setlength{\leftmargini}{1.4em}
+
+\newcommand{\hecho}{{\color{okc}$\checkmark$}}
+\newcommand{\cab}[1]{{\color{ud}\bfseries #1}\par\vspace{-2pt}{\color{ud}\rule{\linewidth}{0.4pt}}\par\vspace{2pt}}
+% Recuadro con una cifra grande
+\newcommand{\cifra}[3]{%
+  \begin{tikzpicture}[baseline=(n.north)]\node(n)[draw=gray!45,fill=caja,rounded corners=1.5pt,minimum width=#1,minimum height=2.7cm,
+     text width=#1-0.4cm,align=center,inner sep=5pt,anchor=north]{\parbox[t][2.35cm][t]{\dimexpr#1-0.4cm\relax}{\centering\rule{0pt}{0.45cm}{\color{ud}\fontsize{16}{19}\selectfont\mbox{#2}}\par\vspace{6pt}{\scriptsize #3\par}}};\end{tikzpicture}}
+
+
+\title{Avance 4 · Prueba, errores y demostración}
+\date{Semana 4 · diciembre de 2026}
+
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south east,inner sep=0] at ([xshift=-0.2cm]current page.south east)
+      {\includegraphics[height=0.97\paperheight]{edificio.png}};
+    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+      {\includegraphics[height=1.3cm]{logo.png}};
+  \end{tikzpicture}%
+  \hbox{}\par\vspace{1.75cm}
+  \begin{minipage}{0.6\textwidth}
+    {\color{gris}\small AVANCE 4 · SEMANA 4 (30 NOV – 6 DIC)}\par\vspace{0.2cm}
+    {\color{ud}\Large\textsc{Prueba, errores\\ y demostración}}\par\vspace{0.3cm}
+    {\color{ud}Detección de celdas solares defectuosas\\ en imágenes de electroluminiscencia\\ Procesamiento Digital de Imágenes · UD}\par\vspace{0.25cm}
+    \small
+    \begin{tabular}{@{}l@{\hspace{1.2em}}r@{}}
+      Joel Eduardo Reyes Barrios & 20212005011\\
+      Johan Sebastián Cáceres Rodríguez & 20212005111\\
+      Hosman Javier Nieto Cruz & 20212005117
+    \end{tabular}\par\vspace{0.3cm}
+    Diciembre de 2026
+  \end{minipage}
+}
+
+\begin{document}
+
+\begin{frame}[plain,t]
+  \titlepage
+\end{frame}
+
+\begin{frame}{La semana 4 en una diapositiva}{1 · Resumen}
+  Medición \textbf{única} del sistema congelado en prueba: 402 celdas, 7 paneles nunca vistos. Nada se ajustó.
+  \vspace{0.15cm}
+
+  \centering
+  \cifra{3.2cm}{0,844}{AUC en prueba (IC95 0,80 – 0,88). Validación: 0,859}\hfill
+  \cifra{3.2cm}{0,958 / 0,740}{AUC en prueba, mono / poly}\hfill
+  \cifra{3.2cm}{+0,040}{sobre la línea base del Avance 1 en las mismas celdas (0,804)}\hfill
+  \cifra{3.2cm}{0,18 s}{por celda en la demo, de la imagen cruda al veredicto}
+
+  \vspace{0.15cm}
+  \raggedright\small
+  \begin{itemize}
+    \item \textbf{Mono generaliza} (0,868 $\to$ 0,958); \textbf{poly cae} (0,864 $\to$ 0,740).
+    \item En poly las sanas quedan justo debajo del umbral 0,5: \textbf{41 falsos positivos}. No se corrigió: la regla era fija.
+    \item 26 de los 85 errores son celdas con \textbf{etiqueta dudosa} (33 o 67\,\%).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Semana 4: completa}{2 · Avance frente al cronograma}
+  \small
+  \begin{tabular}{@{}c p{7.6cm} p{5.4cm}@{}}
+    \toprule
+    & Actividad (tabla 6 de la propuesta) & Dónde quedó \\
+    \midrule
+    \hecho & Medición única en prueba, mono y poly & \texttt{scripts/14\_prueba.py} \\
+    \hecho & Análisis de errores con sus mapas & figuras t5 y t6 \\
+    \hecho & Aplicación: celda + tipo $\to$ veredicto, etapas y mapa & \texttt{scripts/15\_demo.py} \\
+    \midrule
+    \hecho & Extra: cuatro niveles (lectura) y resumen por panel & figuras t3 y t4 \\
+    -- & Extra: inferencia en Hailo & no se hizo \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.45cm}
+  \begin{tikzpicture}[x=2.75cm]
+    \foreach \i/\t in {1/Datos,2/Busbars,3/CNN,4/Prueba,5/Cierre} {
+      \ifnum\i<5 \fill[ud] (\i-1,0) rectangle (\i-0.04,0.18); \else \fill[gray!30] (\i-1,0) rectangle (\i-0.04,0.18); \fi
+      \node[anchor=north west,font=\footnotesize] at (\i-1,-0.05) {\textbf{S\i} · \t};
+    }
+    \draw[ud,very thick,dashed] (3.98,-0.55) -- (3.98,0.45) node[above,font=\scriptsize\bfseries,ud] {hoy};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}[shrink=6]{Cómo se midió}{3 · Métodos · Regla fijada en el Avance 3}
+  \begin{columns}[t]
+    \begin{column}{0.48\textwidth}
+      \cab{El sistema, sin cambios}
+      \footnotesize
+      \begin{itemize}
+        \item Cierre B + dedos $1\times3$ + mapas (déficit y Sato) + CNN v2.
+        \item Media de las \textbf{5 semillas}, cada una con la imagen y dos volteos.
+        \item Veredicto: defectuosa si la predicción $\ge 0{,}5$.
+        \item Métricas: AUC (IC95 bootstrap), F1 defectuosa, exactitud balanceada y matriz de confusión; mono y poly.
+      \end{itemize}
+      \cab{Control antes de medir}
+      \footnotesize La misma inferencia reproduce la validación de la semana 3: AUC 0,8588 en ambos casos, diferencia máxima por celda $2\cdot10^{-5}$.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \cab{Errores: la primera etapa que los explica}
+      \footnotesize
+      \begin{enumerate}
+        \item \textbf{Etiqueta dudosa}: ELPV dice 33 o 67\,\%.
+        \item \textbf{Busbars}: panel con rejilla y ninguna banda detectada.
+        \item \textbf{Mapas}: FN sin nada marcado, o FP con algo marcado en una sana.
+        \item \textbf{CNN}: el resto.
+      \end{enumerate}
+      «Marcado»: grietas o área apagada sobre el p95 de las sanas de \emph{entrenamiento}.
+      \vspace{0.1cm}
+
+      \cab{Comparación}
+      \footnotesize Línea base del Avance 1 (logística sobre características) en las mismas 402 celdas.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La medición única}{4 · Resultados · Prueba, 402 celdas}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l c c c c c c c@{}}
+    \toprule
+    & Celdas (def.) & AUC & IC95 & F1 def. & Exact. bal. & F. pos. & F. neg. \\
+    \midrule
+    \textbf{Todas} & 402 (138) & \textbf{\color{ud}0,844} & 0,80 – 0,88 & 0,695 & 0,768 & 44 & 41 \\
+    Mono & 162 (62) & \textbf{0,958} & 0,93 – 0,98 & 0,870 & 0,888 & 3 & 12 \\
+    Poly & 240 (76) & \textbf{0,740} & 0,66 – 0,81 & 0,573 & 0,684 & 41 & 29 \\
+    \midrule
+    {\color{gris}Línea base} & {\color{gris}402} & {\color{gris}0,804} & {\color{gris}0,76 – 0,85} & {\color{gris}0,625} & {\color{gris}0,715} & & \\
+    {\color{gris}Sistema en validación} & {\color{gris}432} & {\color{gris}0,859} & & {\color{gris}0,730} & {\color{gris}0,789} & {\color{gris}40} & {\color{gris}43} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.15cm}
+  \includegraphics[width=0.82\textwidth]{t1_confusion_prueba.png}
+\end{frame}
+
+\begin{frame}{Prueba frente a validación y a la línea base}{4 · Resultados · ROC}
+  \centering
+  \includegraphics[width=0.88\textwidth]{t2_roc_prueba.png}
+
+  \raggedright\small
+  \begin{itemize}
+    \item El sistema supera a la línea base en mono ($+$0,030) y en poly ($+$0,050); en total $+$0,040, con IC95 de $-$0,002 a 0,082: \textbf{roza el cero}.
+    \item Exactitud simple 78,9\,\% (mono 90,7\,\%). El artículo de referencia reporta 88,4\,\%, pero con celdas al azar entre partes.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Poly: un problema de umbral}{4 · Resultados · Los cuatro niveles de ELPV}
+  \centering
+  \includegraphics[width=0.72\textwidth]{t3_niveles_prueba.png}
+
+  \raggedright\small
+  \begin{itemize}
+    \item \textbf{Mono:} separa 0\,\% de 100\,\% casi por completo (3\,\% frente a 89\,\% marcadas).
+    \item \textbf{Poly:} las sanas forman una nube en 0,45 (0,40 en validación); el 23\,\% pasa el umbral. Sin etiquetas dudosas, el AUC es 0,892.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Resumen por panel}{4 · Resultados · Los 7 paneles de prueba}
+  \centering
+  \includegraphics[width=0.66\textwidth]{t4_paneles_prueba.png}
+
+  \raggedright\small
+  \begin{itemize}
+    \item En todos los paneles, la fracción marcada queda a menos de 15 puntos de la real: sirve para \textbf{priorizar paneles}.
+    \item \textbf{M18}: sus 7 defectuosas se escapan. Son manchas pequeñas que los mapas no marcan.
+    \item Los 7 tienen rejilla (busbars detectados en el 100\,\%): no hay un caso como M17.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{¿Dónde falla?}{4 · Resultados · Análisis de errores}
+  \centering
+  \includegraphics[height=0.2\textheight]{t6_errores_por_etapa.png}
+
+  \vspace{0.05cm}
+  \includegraphics[height=0.56\textheight]{t5_errores_prueba.png}
+\end{frame}
+
+\begin{frame}{Lectura de los errores}{4 · Resultados · Análisis de errores}
+  \begin{columns}[t]
+    \begin{column}{0.48\textwidth}
+      \cab{Falsos negativos (41)}
+      \small
+      \begin{itemize}
+        \item 17 tienen etiqueta dudosa.
+        \item En \textbf{21 de los 24 restantes, los mapas no marcan nada}: defectos tenues o muy pequeños (\#2436, \#2439 de M18).
+        \item La regla de la celda sana del déficit cuida a poly, pero deja pasar las manchas pequeñas de mono.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \cab{Falsos positivos (44)}
+      \small
+      \begin{itemize}
+        \item 41 son poly.
+        \item \textbf{14}: el mapa toma el grano o los bordes oscuros por grieta (\#549, \#570).
+        \item \textbf{18}: el mapa no marca nada y la red cruza el umbral por su cuenta: la nube de 0,45.
+        \item \textbf{Ninguno viene de los busbars.}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La aplicación}{4 · Resultados · \texttt{python scripts/15\_demo.py}}
+  \centering
+  \includegraphics[width=0.8\textwidth]{demo_0202.png}
+
+  \raggedright\footnotesize
+  Espacio: otra celda de prueba · \texttt{m}/\texttt{p}: mono/poly · \texttt{d}: defectuosas · \texttt{e}: errores · \texttt{g}: guardar.
+  Con \texttt{-{}-imagen} acepta una celda propia. \textbf{180 ms por celda} (130 en Sato, 35 en las 5 redes).
+\end{frame}
+
+\begin{frame}{Decisiones, límites y semana 5}{5 · Decisiones · 6 · Riesgos · 7 · Plan}
+  \begin{columns}[t]
+    \begin{column}{0.31\textwidth}
+      \cab{Decidimos}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{No tocar el umbral de poly}: la prueba es la única cifra honesta.
+        \item Errores por etapas con una regla escrita.
+        \item Hailo: no se hizo; la demo ya corre en 0,18 s.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \cab{Límites}
+      \footnotesize
+      \begin{itemize}
+        \item 7 paneles: IC95 de poly de 0,66 a 0,81.
+        \item La calibración de poly cambia por panel (0,43 a 0,49 en las sanas).
+        \item La prueba ya está usada: cualquier cambio necesitaría datos nuevos.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \cab{Semana 5}
+      \footnotesize
+      \begin{itemize}
+        \item Informe final.
+        \item Presentación con la demo en vivo y video de respaldo.
+        \item Reproducción desde un clon limpio.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.25cm}
+  \footnotesize\textbf{Reproducir:} \texttt{TEST=1 python scripts/11\_tensores\_cnn.py}, luego \texttt{scripts/14\_prueba.py}. Cifras en \texttt{reports/metricas/semana4\_prueba.json}.
+\end{frame}
+
+{\setbeamercolor{background canvas}{bg=ud}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+      {\includegraphics[height=1.15cm]{logo_blanco.png}};
+  \end{tikzpicture}
+  \centering\color{white}
+  \vspace{1.2cm}
+  {\Huge Preguntas}\par\vspace{0.4cm}
+  {\large\itshape Cifras: \texttt{reports/metricas/semana4\_prueba.json}}\par\vspace{0.8cm}
+  {\footnotesize S. Deitsch \emph{et al.}, «Automatic classification of defective photovoltaic module cells in electroluminescence images»,
+  \emph{Solar Energy}, vol. 185, 2019. · Imágenes ELPV, CC BY-NC-SA 4.0.}
+\end{frame}}
+
+\end{document}

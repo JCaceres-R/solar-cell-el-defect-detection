@@ -24,8 +24,19 @@ desktop.ini
 .vscode/
 .idea/
 
-# LaTeX
+# LaTeX (los PDF de entregas/ sí se versionan)
 *.aux
+*.fdb_latexmk
+*.fls
 *.log
+*.nav
 *.out
+*.snm
+*.toc
+*.vrb
+*.xdv
 *.synctex.gz
+
+# VM Linux (scripts/vm/run_cnn_vm.sh): su entorno no se versiona; los pesos del sistema elegido sí (semana 4)
+.venv-linux/
+!modelos/cnn_v2/*.pt
