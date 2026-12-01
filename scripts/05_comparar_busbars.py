@@ -7,7 +7,7 @@ Por defecto usa una muestra de 400 celdas de ENTRENAMIENTO (estratificada por ti
 análisis preliminar para la propuesta. La comparación que va al informe se repite en VALIDACIÓN.
 Test no se usa.
 
-Métricas por celda (src/busbars.py):
+Métricas por celda (src/busbars_v1.py):
   contraste_busbar_despues  cuánto valle de busbar queda (0 = desapareció)          -> menor es mejor
   cambio_fuera_busbar       cuánto se alteró la celda fuera de los busbars          -> menor es mejor
   AUC(area_oscura_15)       qué tan bien separa defectuosas de funcionales el área   -> mayor es mejor
@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from busbars import mascara_notch, metricas, normalizar, quitar_cierre, quitar_notch
+from busbars_v1 import mascara_notch, metricas, normalizar, quitar_cierre, quitar_notch
 from datos import cargar_imagenes
 from estilo import COL_TIPO, TINTA2, aplicar_estilo, guardar
 from preproc import cell_masks, image_mask
