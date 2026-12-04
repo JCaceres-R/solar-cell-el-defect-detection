@@ -4,7 +4,7 @@
 
 Proyecto final · Procesamiento Digital de Imágenes · 2026-2
 
-**Equipo:** Johan Sebastián Cáceres Rodríguez · Hosman · Joel Eduardo Reyes Barrios
+**Equipo:** Johan Sebastián Cáceres Rodríguez · Hosman Javier Nieto Cruz · Joel Eduardo Reyes Barrios
 
 ## Reglas del curso
 
