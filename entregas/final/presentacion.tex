@@ -1,6 +1,8 @@
 % Sustentación final · Detección de celdas solares defectuosas en imágenes EL · PDI 2026-III
 % Compilar desde esta carpeta:  latexmk -pdf presentacion.tex
-% Mismo estilo que la propuesta y los avances. Figuras: reports/figures y reports/demo (generadas por los scripts).
+% Mismo estilo que la propuesta y los avances. Figuras: reports/figures y reports/demo (generadas por los scripts;
+% las de zoom y paso a paso, s1 a s6, por scripts/16_figuras_presentacion.py).
+% Rúbrica: 20 min con preguntas -> exposición de 12 min y, después de «Preguntas», diapositivas de respaldo.
 \documentclass[aspectratio=169,11pt]{beamer}
 
 \usepackage[T1]{fontenc}
@@ -11,7 +13,8 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta}
+\usepackage{listings}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing}
 
 \graphicspath{{../../reports/figures/}{../comun/}{../../reports/demo/}}
 
@@ -22,6 +25,11 @@
 \definecolor{gris}{RGB}{120,120,120}
 \definecolor{caja}{RGB}{244,244,244}
 \definecolor{okc}{RGB}{27,140,96}
+\definecolor{COLtrain}{HTML}{1BAF7A}\definecolor{COLval}{HTML}{EDA100}\definecolor{COLtest}{HTML}{E87BA4}
+% Código: extractos de src/ y scripts/ (sin tildes dentro del código)
+\lstset{language=Python, basicstyle=\ttfamily\scriptsize\color{tinta}, keywordstyle=\color{ud}\bfseries, commentstyle=\color{gris}\itshape,
+  stringstyle=\color{okc}, backgroundcolor=\color{caja}, frame=leftline, rulecolor=\color{ud}, framerule=1.5pt, xleftmargin=6pt,
+  framexleftmargin=4pt, aboveskip=2pt, belowskip=2pt, columns=fullflexible, keepspaces=true, showstringspaces=false}
 
 \usefonttheme{serif}
 \setbeamertemplate{navigation symbols}{}
@@ -43,8 +51,37 @@
   \end{beamercolorbox}%
   \vskip0.1cm
 }
+% ------------------------------------------------------------------ las tres partes
+% Quién expone cada parte: cambiar solo aquí si se reparten distinto (el guion usa los mismos nombres).
+\newcommand{\expA}{Johan Cáceres} \newcommand{\temaA}{Problema, objetivo y limpieza de la celda}
+\newcommand{\expB}{Joel Reyes}    \newcommand{\temaB}{Mapas, red y demostración}
+\newcommand{\expC}{Hosman Nieto}  \newcommand{\temaC}{Alternativas, métricas y errores}
+\gdef\expositor{}
 \setbeamertemplate{footline}{%
-  \hspace{0.45cm}{\color{gris}\scriptsize Sustentación final · Celdas solares defectuosas en imágenes EL}\hfill{\color{gris}\scriptsize\insertframenumber}\hspace{0.45cm}\vspace{0.35cm}}
+  \hspace{0.45cm}{\color{gris}\scriptsize{\color{ud}\expositor}\ · Sustentación final · Celdas solares defectuosas en imágenes EL}\hfill{\color{gris}\scriptsize\insertframenumber}\hspace{0.45cm}\vspace{0.35cm}}
+% Diapositiva de paso entre partes: \parte{número}{tema}{expositor}
+\newcommand{\lineaparte}[4]{% n, tema, expositor, actual
+  \ifnum#1=#4\relax{\color{white}\bfseries #1 \ · \ #2 \hfill #3}\else{\color{white!55!ud}#1 \ · \ #2 \hfill #3}\fi\par\vspace{0.18cm}}
+\newcommand{\parte}[3]{%
+  \gdef\expositor{#3}%
+  {\setbeamercolor{background canvas}{bg=ud}
+  \begin{frame}[plain,t]
+    \begin{tikzpicture}[remember picture,overlay]
+      \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+        {\includegraphics[height=1.15cm]{logo_blanco.png}};
+    \end{tikzpicture}%
+    \hbox{}\par\vspace{1.9cm}
+    \begin{minipage}{0.86\textwidth}
+      {\color{white!70!ud}\small PARTE #1 DE 3}\par\vspace{0.2cm}
+      {\color{white}\LARGE\bfseries #2}\par\vspace{0.15cm}
+      {\color{white}\large #3}\par\vspace{0.9cm}
+      {\color{white!55!ud}\rule{\linewidth}{0.4pt}}\par\vspace{0.25cm}
+      \small
+      \lineaparte{1}{\temaA}{\expA}{#1}
+      \lineaparte{2}{\temaB}{\expB}{#1}
+      \lineaparte{3}{\temaC}{\expC}{#1}
+    \end{minipage}
+  \end{frame}}}
 \setbeamertemplate{itemize item}{\color{ud}\raisebox{0.15ex}{\small$\bullet$}}
 \setbeamertemplate{enumerate item}{\color{ud}\insertenumlabel.}
 \setlength{\leftmargini}{1.4em}
@@ -55,6 +92,15 @@
 \newcommand{\cifra}[3]{%
   \begin{tikzpicture}[baseline=(n.north)]\node(n)[draw=gray!45,fill=caja,rounded corners=1.5pt,minimum width=#1,minimum height=2.7cm,
      text width=#1-0.4cm,align=center,inner sep=5pt,anchor=north]{\parbox[t][2.35cm][t]{\dimexpr#1-0.4cm\relax}{\centering\rule{0pt}{0.45cm}{\color{ud}\fontsize{16}{19}\selectfont\mbox{#2}}\par\vspace{6pt}{\scriptsize #3\par}}};\end{tikzpicture}}
+% Recuadro «¿Por qué?» y nota gris al pie de una figura
+\newcommand{\porque}[2][\linewidth]{{\setlength{\fboxsep}{4pt}\colorbox{udsoft}{\parbox{\dimexpr#1-8pt\relax}{\footnotesize{\color{ud}\bfseries ¿Por qué? }#2}}}}
+\newcommand{\porquelinea}[1]{\par\vspace{0.12cm}\porque[\textwidth]{#1}\par}
+\newcommand{\nota}[1]{{\scriptsize\color{gris}#1\par}}
+% Leyenda de colores de las figuras de la celda
+\newcommand{\leyenda}{{\scriptsize
+  {\color[RGB]{0,160,140}\rule[0.4ex]{0.5cm}{1.5pt}} metal normal: se quita \quad
+  {\color[RGB]{224,32,32}\rule[0.4ex]{0.5cm}{1.5pt}} defecto: se busca \quad
+  {\color[RGB]{138,90,0}\rule[0.4ex]{0.5cm}{1.5pt}} se parece a un defecto, pero no cuenta}}
 
 \title{Detección de celdas solares defectuosas en imágenes de electroluminiscencia}
 \date{Diciembre de 2026}
@@ -73,8 +119,8 @@
     {\color{ud}Procesamiento de imagen + una CNN pequeña,\\ medido con paneles nunca vistos\\ Procesamiento Digital de Imágenes · UD}\par\vspace{0.25cm}
     \small
     \begin{tabular}{@{}l@{\hspace{1.2em}}r@{}}
-      Joel Eduardo Reyes Barrios & 20212005011\\
       Johan Sebastián Cáceres Rodríguez & 20212005111\\
+      Joel Eduardo Reyes Barrios & 20212005011\\
       Hosman Javier Nieto Cruz & 20212005117
     \end{tabular}\par\vspace{0.3cm}
     Diciembre de 2026
@@ -87,139 +133,569 @@
   \titlepage
 \end{frame}
 
-% ------------------------------------------------------------------ 1. problema
-\begin{frame}[shrink=5]{El problema}{Imágenes de electroluminiscencia (EL)}
-  \begin{columns}[c]
-    \begin{column}{0.46\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item Se inyecta corriente al panel en un cuarto oscuro; una cámara infrarroja capta la luz de cada celda.
-        \item \textbf{Grietas y zonas desconectadas} se ven oscuras. Bajan la potencia y no se ven a simple vista.
-        \item Revisar miles de celdas a ojo es lento y subjetivo.
-      \end{itemize}
-      \vspace{0.1cm}
-      \cab{Objetivo}
-      \footnotesize Por cada celda: \textbf{veredicto} funcional / defectuosa con su probabilidad (lo único que se mide), más un \textbf{mapa} de grietas y zonas apagadas (apoyo visual).
-      \vspace{0.1cm}
+% ================================================================== PARTE 1 · Johan · 0 a 4 min
+\parte{1}{\temaA}{\expA}
 
-      \scriptsize\color{gris} ELPV: 2.624 celdas de 44 paneles (18 mono, 26 poly), etiqueta de un experto: 0, 33, 67 o 100\,\%.
-    \end{column}
-    \begin{column}{0.5\textwidth}
+% ------------------------------------------------------------------ problema
+\begin{frame}{El problema y el objetivo}{Imágenes de electroluminiscencia (EL): lo que no brilla, no funciona}
+  \begin{columns}[c]
+    \begin{column}{0.4\textwidth}
       \centering
-      \includegraphics[width=\linewidth]{e2_ejemplos_por_clase.png}
+      \begin{tikzpicture}[font=\scriptsize, >={Stealth[length=4pt]}, scale=0.8, transform shape]
+        \fill[black!88, rounded corners=2pt] (0,0) rectangle (5.4,3.3);
+        \node[white!70!black, anchor=north east] at (5.32,3.28) {cuarto oscuro};
+        \foreach \i in {0,...,3} \foreach \j in {0,...,2} {
+          \fill[gray!25] (0.35+\i*0.52, 0.55+\j*0.52) rectangle ++(0.48,0.48);
+          \draw[gray!55, line width=0.5pt] (0.35+\i*0.52, 0.67+\j*0.52) -- ++(0.48,0) (0.35+\i*0.52, 0.91+\j*0.52) -- ++(0.48,0);}
+        \fill[black!70] (0.35+2*0.52, 0.55+1*0.52) rectangle ++(0.48,0.48);
+        \draw[ud!60, line width=0.8pt] (0.35+0.52+0.05, 0.55+0.05) -- ++(0.38,0.38);
+        \node[white, anchor=north] at (1.38,0.52) {panel};
+        \draw[white, line width=0.6pt] (0.35,2.13) -- (0.35,2.75) -- (0.8,2.75);
+        \draw[white, line width=0.6pt] (2.39,2.13) -- (2.39,2.75) -- (1.95,2.75);
+        \node[draw=white, fill=black!88, text=white, rounded corners=1pt, inner sep=2pt] at (1.37,2.75) {corriente};
+        \foreach \y in {1.0,1.3,1.6} \draw[->, white!75!red, thick] (2.6,\y) -- (4.05,\y);
+        \node[white!75!red] at (3.45,1.95) {luz infrarroja};
+        \fill[gray!60, rounded corners=1pt] (4.15,0.9) rectangle (5.05,1.75);
+        \fill[gray!30] (4.07,1.32) circle (0.17);
+        \node[white, anchor=north] at (4.6,0.85) {cámara IR};
+      \end{tikzpicture}
+
+      \vspace{0.15cm}\raggedright\footnotesize
+      \cab{Necesidad}
+      Grietas y zonas desconectadas \textbf{se ven oscuras}, le quitan potencia al panel y no se ven a simple vista. Revisar miles de celdas a ojo es lento y subjetivo.
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=0.92\linewidth]{e2_ejemplos_por_clase.png}
+
+      \vspace{0.05cm}\raggedright\footnotesize
+      \cab{Objetivo}
+      Por cada celda: \textbf{veredicto} funcional / defectuosa con su probabilidad, y un \textbf{mapa} de grietas y zonas apagadas.
+      Datos: ELPV, \textbf{2.624 celdas de 44 paneles} (mono y poly), etiqueta de un experto (0, 33, 67, 100\,\%).
     \end{column}
   \end{columns}
 \end{frame}
 
-% ------------------------------------------------------------------ 2. sistema
-\begin{frame}{El sistema en una diapositiva}{El procesamiento de imagen hace el trabajo; la red es la última etapa}
+% ------------------------------------------------------------------ qué hay que ver
+% ------------------------------------------------------------------ qué hay que ver
+\begin{frame}{Qué hay que quitar y qué hay que encontrar}{El metal de la celda también se ve oscuro, y no es un defecto}
   \centering
-  \begin{tikzpicture}[node distance=0.28cm, every node/.style={font=\scriptsize, align=center},
-    caja/.style={draw=ud, fill=udsoft, rounded corners=1.5pt, minimum height=1.1cm, text width=1.75cm, inner sep=2pt},
-    red/.style={draw=ud, fill=ud, text=white, rounded corners=1.5pt, minimum height=1.1cm, text width=1.5cm, inner sep=2pt},
+  \includegraphics[height=5.6cm]{s1_que_es_cada_cosa.png}
+
+  \vspace{0.05cm}\leyenda
+\end{frame}
+
+% ------------------------------------------------------------------ sistema y condiciones de uso
+\begin{frame}{El sistema y cómo lo evaluamos}{El procesamiento de imagen hace el trabajo; la red es la última etapa}
+  \centering
+  \begin{tikzpicture}[node distance=0.2cm, every node/.style={font=\scriptsize, align=center},
+    caja/.style={draw=ud, fill=udsoft, rounded corners=1.5pt, minimum height=1.0cm, text width=1.95cm, inner sep=2pt},
+    red/.style={draw=ud, fill=ud, text=white, rounded corners=1.5pt, minimum height=1.0cm, text width=1.6cm, inner sep=2pt},
     flecha/.style={-{Stealth[length=4pt]}, ud, thick}]
-    \node[caja] (a) {Celda cruda\\ + tipo};
-    \node[caja, right=of a] (b) {Máscara y\\ normalización};
-    \node[caja, right=of b] (c) {Busbars:\\ detección y cierre};
-    \node[caja, right=of c] (d) {Dedos:\\ cierre $1\times3$};
-    \node[caja, right=of d] (e) {Mapas: déficit\\ y crestas (Sato)};
-    \node[red, right=of e] (f) {CNN\\ 5 semillas};
-    \node[below=0.3cm of f, text width=1.9cm] (g) {\textbf{Veredicto}\\ $p\ge0{,}5$};
-    \node[below=0.3cm of e, text width=2.2cm, color=gris] (h) {mapa y medidas};
+    \node[caja, text width=1.7cm] (a) {Celda cruda\\ + tipo};
+    \node[caja, right=of a] (b) {\textbf{1} · Máscara y\\ normalización};
+    \node[caja, right=of b] (c) {\textbf{2} · Busbars:\\ notch \textit{o} cierre};
+    \node[caja, right=of c] (d) {\textbf{3} · Dedos:\\ cierre $1\times3$};
+    \node[caja, right=of d] (e) {\textbf{4} · Mapas:\\ déficit y Sato};
+    \node[red, right=of e] (f) {\textbf{5} · CNN\\ 5 semillas};
     \foreach \u/\v in {a/b,b/c,c/d,d/e,e/f} \draw[flecha] (\u) -- (\v);
-    \draw[flecha] (f) -- (g); \draw[flecha, gris] (e) -- (h);
+    \draw[decorate, decoration={brace, amplitude=4pt}, gris] ([yshift=0.12cm]b.north west) -- ([yshift=0.12cm]c.north east)
+      node[midway, above=5pt, text=gris] {\expA};
+    \draw[decorate, decoration={brace, amplitude=4pt}, gris] ([yshift=0.12cm]d.north west) -- ([yshift=0.12cm]f.north east)
+      node[midway, above=5pt, text=gris] {\expB, y luego la demostración};
   \end{tikzpicture}
 
-  \vspace{0.3cm}
-  \cifra{3.2cm}{0,844}{AUC en prueba: 402 celdas de 7 paneles nunca vistos}\hfill
-  \cifra{3.2cm}{0,958 / 0,740}{AUC en prueba, mono / poly}\hfill
-  \cifra{3.2cm}{+0,115}{AUC que aportan los mapas frente a la celda cruda}\hfill
-  \cifra{3.2cm}{0,18 s}{por celda, de la imagen cruda al veredicto}
-\end{frame}
-
-% ------------------------------------------------------------------ 3. datos
-\begin{frame}{Medir con paneles que el sistema nunca vio}{Avance 1 · Datos y partición}
-  \centering
-  \includegraphics[width=0.7\textwidth]{p2_paneles_particion.png}
-
-  \raggedright\small
-  \begin{itemize}
-    \item ELPV no dice de qué panel es cada celda: \textbf{reconstruimos los 44 paneles} (y 5 pares de gemelos).
-    \item Partición \textbf{por panel}: 30 / 7 / 7 paneles. Pares casi idénticos entre partes: \textbf{0}, frente a \textbf{498} con una partición al azar.
-    \item La prueba no se tocó hasta la semana 4.
-  \end{itemize}
-\end{frame}
-
-% ------------------------------------------------------------------ 4. normalización
-\begin{frame}{Normalizar: el brillo crudo es un atajo}{Avance 1 · Máscara y normalización}
-  \centering
-  \includegraphics[width=0.8\textwidth]{n3_brillo_atajo_panel.png}
-
-  \raggedright\small
-  \begin{itemize}
-    \item $I_n = I \,/\, P_{90}(I \text{ en la máscara})$: la variación entre paneles baja de \textbf{11,6\,\% a 4,1\,\%}.
-    \item Los paneles más dañados se fotografiaron más oscuros. El brillo crudo separa con AUC 0,78, pero \textbf{dentro de un panel solo 0,62}:
-          aprende la exposición, no el defecto. La red solo ve imágenes normalizadas.
-  \end{itemize}
-\end{frame}
-
-% ------------------------------------------------------------------ 5. busbars
-\begin{frame}{Quitar los busbars: notch frente a cierre}{Avance 2 · Fourier y morfología}
-  \begin{columns}[c]
-    \begin{column}{0.56\textwidth}
-      \includegraphics[width=\linewidth]{b2_antes_despues.png}
+  \vspace{0.3cm}\raggedright\footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \cab{Entrada}
+      Imagen EL de \textbf{una celda} ya recortada, en escala de grises (como ELPV, $300\times300$), y su tipo: mono o poly.
     \end{column}
-    \begin{column}{0.42\textwidth}
-      \footnotesize
-      \textbf{A · Notch:} agujeros gaussianos en $(0,\pm k v_0)$ del espectro.\\
-      \textbf{B · Cierre:} $I_n\bullet S_v$, elemento vertical de 21 px, solo en las filas de busbar.
-      \vspace{0.15cm}
-
-      \scriptsize\setlength{\tabcolsep}{3pt}
-      \begin{tabular}{@{}l c c c@{}}
-        \toprule
-        & Resto $\downarrow$ & Cambio fuera $\downarrow$ & ms $\downarrow$ \\
-        \midrule
-        A-global & 5,9\,\% & 3,4\,\% & 8,5 \\
-        A-filas & 11,7\,\% & 0 & 9,5 \\
-        \textbf{B} & \textbf{\color{ud}0,9\,\%} & \textbf{0} & \textbf{0,8} \\
-        \bottomrule
-      \end{tabular}
-      \vspace{0.15cm}
-
-      \footnotesize
-      \begin{itemize}
-        \item Antes hubo que rehacer la detección: de \textbf{12\,\% a 100\,\%} de rejillas exactas.
-        \item El notch deja la banda a medias si el busbar no es uniforme y altera la celda.
-      \end{itemize}
+    \begin{column}{0.32\textwidth}
+      \cab{Salida}
+      \textbf{Veredicto} funcional / defectuosa con su probabilidad y \textbf{mapa} de grietas y zonas apagadas. \textbf{0,18 s} por celda: sirve para priorizar qué paneles revisar.
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \cab{Cómo lo evaluamos}
+      \textbf{Dos alternativas} para el paso 2: notch en Fourier (A) o cierre morfológico (B), con los mismos datos. Y la misma red con la \textbf{celda cruda}, para medir si el procesamiento sirve.
     \end{column}
   \end{columns}
 \end{frame}
 
-% ------------------------------------------------------------------ 6. mapas
-\begin{frame}{Los dos mapas}{Avance 3 · Grietas (Sato) y zonas apagadas (déficit)}
+% ------------------------------------------------------------------ paso 1
+\begin{frame}[fragile]{Paso 1 · Máscara y normalización}{Quitar el fondo y llevar todas las celdas a la misma escala de brillo}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{n2_mascara_ejemplos.png}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+\begin{lstlisting}
+# src/sistema.py: etapas()
+m  = image_mask(img, T[tipo])
+f  = img.astype(np.float32)
+In = f / np.percentile(f[m], 90)
+\end{lstlisting}
+      \vspace{0.1cm}
+      \porque{Cada panel se fotografió con otra exposición. Dividir por el brillo de la parte buena deja \textbf{lo sano cerca de 1} en cualquier panel: la diferencia entre paneles sanos baja de \textbf{11,6 a 4,1\,\%}. Sin esto, la red podría aprender «foto oscura = celda dañada».}
+      \vspace{0.1cm}
+
+      \nota{Percentil 90: al ordenar los píxeles del más oscuro al más claro, el que queda en el puesto 90 de cada 100. No el máximo: un solo píxel saturado lo cambiaría.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ paso 2 · busbars: encontrarlos y borrarlos
+% Izquierda: solo la mitad mono de s7 (trim de 368 bp = 819 px a 160 ppp); la poly de 2 busbars se nombra en el texto.
+\begin{frame}[fragile]{Paso 2 · Busbars: encontrarlos y borrarlos}{Celda \#15 · son un patrón a distancias fijas; se borran con cierre (B) o notch (A)}
+  \centering
+  \includegraphics[trim={0 0 368bp 0},clip,height=4.05cm]{s7_rejilla_patron.png}\hspace{0.25cm}%
+  {\color{gris!60}\vrule width 0.4pt height 4.05cm}\hspace{0.25cm}%
+  \includegraphics[height=4.05cm]{s8_cierre_notch.png}
+
+  \vspace{0.08cm}\raggedright\scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.36\textwidth}
+      \textbf{\color{ud}1 · Encontrarlos.} 3 franjas a 90-106 px (2 a 132-158 en poly); una grieta suelta no encaja. Acierta el \textbf{100\,\%} (la heredada, 12\,\%).
+\begin{lstlisting}
+# src/busbars.py
+bb = detectar(In, m)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \textbf{\color{ud}2 · Borrarlos.} \textbf{B, cierre (elegido):} columna de \textbf{21 px} > busbar (8-10 px), solo en sus \textbf{filas ± 3 px}. \textbf{A, notch:} tapa los picos del espectro; deja sombra.
+\begin{lstlisting}
+c = cv2.morphologyEx(f, cv2.MORPH_CLOSE, _lineal_v(21))
+b = filas_banda(bb); out[b] = c[b]  # solo esas filas
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================== PARTE 2 · Joel · 4 a 9 min
+\parte{2}{\temaB}{\expB}
+
+% ------------------------------------------------------------------ paso 3
+\begin{frame}[fragile]{Paso 3 · Dedos: cierre horizontal $1\times3$}{Celda poly sana \#2371 · el rayado fino desaparece; lo ancho se queda}
+  \centering
+  \includegraphics[height=3.45cm]{s3_dedos_zoom.png}
+
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}
+# src/busbars.py: quitar_dedos()
+Ic = cv2.morphologyEx(Ib, cv2.MORPH_CLOSE,
+                      np.ones((1, 3), np.uint8))
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \porque{Un dedo es un valle de 1-2 px: $1\times3$ lo rellena. Con $1\times7$ solo el \textbf{6\,\%} de las grietas verticales reales sigue marcándose. Lo decidió la red: $+$0,021 de AUC.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ paso 4a
+\begin{frame}[fragile]{Paso 4 · Mapa de zonas apagadas (déficit)}{Qué fracción del brillo le falta a cada punto · arriba mono, abajo poly sana}
+  \centering
+  \includegraphics[height=3.45cm]{s4_deficit_pasos.png}
+
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+\begin{lstlisting}
+# src/mapas.py: deficit()
+g = cv2.GaussianBlur(Ic, (0, 0), 2)   # sigma 2 px
+D = np.clip(1 - g / np.median(Ic[M]), 0, 1)
+umbral = {"mono": 0.15, "poly": 0.40}[tipo]
+apagada = D > umbral
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \porque{Regla fijada en entrenamiento: en las celdas sanas el mapa marca como mucho el 1\,\%. En poly, con 0,15 se pinta el grano (rojo): ahí el umbral es \textbf{0,40}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ paso 4b
+\begin{frame}[fragile]{Paso 4 · Mapa de grietas (filtro de Sato)}{Realzar valles oscuros finos y quedarse con los largos · arriba mono, abajo poly}
+  \centering
+  \includegraphics[height=3.45cm]{s5_sato_pasos.png}
+
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+\begin{lstlisting}
+# src/mapas.py: sato_crestas() y grietas()
+R = sato(Ic, sigmas=[1, 2], black_ridges=True)
+z = (R - med) / (1.4826 * mad) > 4
+grietas = [p for p in regionprops(label(z))
+           if p.axis_major_length >= 30]
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \porque{Sato usa la hessiana y responde a valles finos: la forma de una grieta en EL. $\sigma$ 1-2, $K=4$ y 30 px ganaron un barrido en entrenamiento; Gabor no separó mejor.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ paso 5
+\begin{frame}[fragile]{Paso 5 · La red y el veredicto}{Tres canales de $128\times128$: la celda limpia y los dos mapas}
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{s6_canales_cnn.png}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}
+# src/sistema.py: Ensamble
+X = entrada_cnn(Ic, D, R)   # 3 x 128 x 128
+# 5 semillas x (imagen + 2 volteos)
+p = P.mean()
+veredicto = p >= 0.5        # umbral fijo
+\end{lstlisting}
+      \vspace{0.1cm}
+      \footnotesize
+      CNN v2: 5 bloques convolucionales ($3\times3$, normalización por lotes, ReLU, \emph{max pooling}), \textbf{1,89 M} de parámetros.
+      \vspace{0.1cm}
+
+      \porque{La celda cruda no entra: trae la rejilla y el atajo de exposición. Promediar 5 semillas estabiliza la predicción.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ demo
+\begin{frame}{Demostración en vivo}{\texttt{python scripts/15\_demo.py} · celdas de los paneles de prueba}
+  \centering
+  \includegraphics[height=5.1cm]{demo_0202.png}
+
+  \raggedright\footnotesize
+  Espacio: otra celda · \texttt{m}/\texttt{p}: mono/poly · \texttt{d}: defectuosas · \texttt{e}: errores del sistema ·
+  \texttt{-{}-imagen celda.png -{}-tipo poly}: una imagen nueva.
+\end{frame}
+
+% ================================================================== PARTE 3 · Hosman · 9 a 12 min
+\parte{3}{\temaC}{\expC}
+
+% ------------------------------------------------------------------ alternativas
+\begin{frame}{Alternativas comparadas con los mismos datos}{Validación: las mismas 432 celdas de 7 paneles y las mismas 5 semillas para todas}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \cab{1 · Cómo quitar los busbars}
+      \scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}l c c c c@{}}
+        \toprule
+        & Resto $\downarrow$ & Fuera $\downarrow$ & ms $\downarrow$ & AUC $\uparrow$\\
+        \midrule
+        A-global (notch) & 5,9\,\% & 3,4\,\% & 8,5 & 0,813 \\
+        A-filas (notch) & 11,7\,\% & 0 & 9,5 & 0,781 \\
+        \textbf{B (cierre)} & \textbf{\color{ud}0,9\,\%} & \textbf{0} & \textbf{0,8} & \textbf{0,824} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.1cm}\nota{Resto: busbar que queda. Fuera: cuánto cambia el resto de la celda. AUC: de la red.}
+      \vspace{0.05cm}\footnotesize
+      Para la red \textbf{empatan} B y A-global ($+$0,010, IC95 incluye 0). Con la regla fijada antes, desempatan los criterios de imagen: \textbf{gana el cierre}.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \cab{2 · Qué recibe la red}
+      \scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}l c@{}}
+        \toprule
+        Entrada & AUC (5 semillas) \\
+        \midrule
+        Celda cruda & 0,709 $\pm$ 0,043 \\
+        Mapas, con busbars & 0,832 $\pm$ 0,006 \\
+        Mapas + cierre & 0,824 $\pm$ 0,023 \\
+        \textbf{+ dedos} & \textbf{\color{ud}0,843 $\pm$ 0,012} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.15cm}\footnotesize
+      \textbf{Los mapas aportan $+$0,115} frente a la celda cruda (IC95 0,06 a 0,17): \textbf{el preprocesamiento importa}.
+    \end{column}
+  \end{columns}
+
+  \vspace{0.25cm}
+  \nota{AUC: probabilidad de que una celda defectuosa reciba más puntaje que una sana (0,5 = azar). No depende del umbral; hay 69\,\% sanas y 31\,\% defectuosas.}
+\end{frame}
+
+% ------------------------------------------------------------------ prueba
+\begin{frame}{Resultado en prueba: medido una sola vez}{Ajuste y prueba separados por panel}
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\scriptsize, align=center, rounded corners=1.5pt, minimum height=0.75cm, inner sep=3pt}]
+    \node[fill=COLtrain, text=white, text width=4.2cm] (t) {\textbf{Entrenamiento}: 30 paneles\\ pesos y parámetros};
+    \node[fill=COLval, text=white, text width=4.2cm, right=0.2cm of t] (v) {\textbf{Validación}: 7 paneles\\ elegir entre alternativas};
+    \node[fill=COLtest, text=white, text width=4.2cm, right=0.2cm of v] (p) {\textbf{Prueba}: 7 paneles\\ una sola medición, al final};
+  \end{tikzpicture}
+
+  \vspace{0.25cm}
+  \scriptsize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l c c c c c c@{}}
+    \toprule
+    & Celdas (def.) & AUC & IC95 & F1 def. & Exact. bal. & F. pos. / F. neg. \\
+    \midrule
+    \textbf{Todas} & 402 (138) & \textbf{\color{ud}0,844} & 0,80 – 0,88 & 0,695 & 0,768 & 44 / 41 \\
+    Mono & 162 (62) & \textbf{0,958} & 0,93 – 0,98 & 0,870 & 0,888 & 3 / 12 \\
+    Poly & 240 (76) & \textbf{0,740} & 0,66 – 0,81 & 0,573 & 0,684 & 41 / 29 \\
+    \midrule
+    {\color{gris}Línea base (logística)} & {\color{gris}402} & {\color{gris}0,804} & {\color{gris}0,76 – 0,85} & {\color{gris}0,625} & {\color{gris}0,715} & \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.25cm}\raggedright\footnotesize
+  Partir por panel evita \textbf{498 pares} de celdas casi idénticas entre entrenamiento y prueba. Por eso la literatura, que reparte al azar, reporta 88,4\,\% de
+  exactitud y nosotros 78,9\,\% (mono 90,7\,\%): no es la misma medida.
+\end{frame}
+
+% ------------------------------------------------------------------ errores
+\begin{frame}{Análisis de errores}{Prueba · los errores más seguros de cada tipo, con sus mapas}
   \begin{columns}[c]
     \begin{column}{0.6\textwidth}
-      \includegraphics[width=\linewidth]{m1_mapas.png}
+      \centering
+      \includegraphics[width=\linewidth]{t5_errores_prueba.png}
     \end{column}
     \begin{column}{0.38\textwidth}
       \footnotesize
-      \cab{Zonas apagadas}
-      $D=\max(0,\,1-G_\sigma * I_c/\mathrm{med}(I_c))$, umbral 0,15 mono y 0,40 poly; como mucho 1\,\% marcado en una sana.
+      De los \textbf{85 errores}:
+      \begin{itemize}
+        \item \textbf{26}: etiqueta dudosa (33 o 67\,\%).
+        \item \textbf{Falsos negativos:} en 21 de 24 los mapas no marcan nada.
+        \item \textbf{Falsos positivos de poly:} grano tomado por grieta (14) o sanas con $p\approx0{,}45$ (18).
+        \item \textbf{Ninguno viene de los busbars.}
+      \end{itemize}
       \vspace{0.1cm}
-
-      \cab{Grietas}
-      Sato a $\sigma$ 1-2 px, mediana + 4 MAD, largo $\ge$ 30 px. Gabor no separó mejor.
-      \vspace{0.1cm}
-
-      \cab{Solos ya separan}
-      AUC del largo de grietas: \textbf{0,87 mono}, \textbf{0,70 poly}. En poly el grano parece grieta.
+      \porque{En poly el 23\,\% de las sanas cruza 0,5. No movimos el umbral: la prueba ya se había usado.}
     \end{column}
   \end{columns}
 \end{frame}
 
-% ------------------------------------------------------------------ 7. CNN
-\begin{frame}{La CNN y lo que aporta el preprocesamiento}{Avance 3 · Seis entradas, cinco semillas, 30 corridas}
+% ------------------------------------------------------------------ limitaciones y reproducibilidad
+\begin{frame}[fragile]{Limitaciones, conclusión y cómo reproducirlo}{}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \cab{Funciona bien cuando}
+      \footnotesize
+      Celda recortada, cámara como la de ELPV y tipo conocido. En mono, \textbf{AUC 0,958}.
+      \vspace{0.1cm}
+
+      \cab{Limitaciones}
+      \begin{itemize}
+        \item \textbf{Poly} (AUC 0,740): el grano se parece a una grieta.
+        \item Manchas pequeñas y tenues en mono (panel M18).
+        \item No separa el panel en celdas; otra cámara no se probó.
+        \item Mapas sin validar por píxel (ELPV no lo anota).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \cab{Reproducir}
+\begin{lstlisting}
+pip install -r requirements.txt   # + torch
+TEST=1 python scripts/11_tensores_cnn.py
+python scripts/14_prueba.py
+python scripts/15_demo.py
+\end{lstlisting}
+      \footnotesize
+      Datos: paquete \texttt{elpv-dataset}; el resto de los pasos, en el README. Cada cifra sale de un script y queda en \texttt{reports/metricas/}. Pasos completos en el README.
+      \vspace{0.12cm}
+
+      \cab{Conclusión}
+      Los mapas le dan \textbf{$+$0,115} de AUC a la red, y el \textbf{cierre} iguala al notch con una imagen más limpia y 10 veces más rápido.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+{\setbeamercolor{background canvas}{bg=ud}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+      {\includegraphics[height=1.15cm]{logo_blanco.png}};
+  \end{tikzpicture}
+  \centering\color{white}
+  \vspace{1.2cm}
+  {\Huge Preguntas}\par\vspace{0.4cm}
+  {\large\itshape Repositorio: \texttt{solar-cell-el-defect-detection}}\par\vspace{0.8cm}
+  {\footnotesize S. Deitsch \emph{et al.}, «Automatic classification of defective photovoltaic module cells in electroluminescence images»,
+  \emph{Solar Energy}, vol. 185, 2019. · Imágenes ELPV, CC BY-NC-SA 4.0.}
+\end{frame}}
+
+% ================================================================== RESPALDO
+\gdef\expositor{Respaldo}
+{\setbeamercolor{background canvas}{bg=ud}
+\begin{frame}[plain,t]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
+      {\includegraphics[height=1.15cm]{logo_blanco.png}};
+  \end{tikzpicture}%
+  \hbox{}\par\vspace{1.9cm}
+  \begin{minipage}{0.86\textwidth}
+    {\color{white!70!ud}\small DESPUÉS DE LA EXPOSICIÓN}\par\vspace{0.2cm}
+    {\color{white}\LARGE\bfseries Diapositivas de respaldo}\par\vspace{0.15cm}
+    {\color{white}\large Para apoyar las respuestas a las preguntas}\par\vspace{0.9cm}
+    {\color{white!55!ud}\rule{\linewidth}{0.4pt}}\par\vspace{0.25cm}
+    \small\color{white}
+    La celda y los datos · cada filtro en detalle · resultados en prueba
+  \end{minipage}
+\end{frame}}
+
+\begin{frame}{Anatomía de una celda: busbars y dedos}{El metal de contacto también se ve oscuro, y no es un defecto}
+  \centering
+  \includegraphics[height=5.15cm]{b0a_anatomia_celda.png}
+
+  \vspace{0.1cm}\raggedright\footnotesize
+  \textbf{Busbar:} banda horizontal de metal, 3 por celda (2 en algunos poly), de $\sim$8 px. \textbf{Dedos:} líneas verticales finas, una cada \textbf{3,7 px}, que llevan la corriente al busbar.
+\end{frame}
+
+\begin{frame}{Rejilla frente a defectos: la comparación}{Las cuatro celdas que usamos de ejemplo en todo el proyecto}
+  \begin{columns}[c]
+    \begin{column}{0.47\textwidth}
+      \centering
+      \includegraphics[height=6.0cm]{b0b_rejilla_vs_defectos.png}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \footnotesize
+      Busbar, dedo cortado, grieta y borde de grano son \textbf{líneas oscuras}. Lo que los distingue es la \textbf{forma} y la \textbf{posición}:
+      \vspace{0.1cm}
+      \begin{itemize}
+        \item \textbf{Busbar:} horizontal, a todo lo ancho, en filas fijas.
+        \item \textbf{Dedos:} verticales y muy finos (1-2 px).
+        \item \textbf{Grieta:} en cualquier dirección; cruza la rejilla.
+        \item \textbf{Zona apagada:} gruesa, sin forma de línea.
+      \end{itemize}
+      \vspace{0.15cm}
+      \porque{Como la rejilla tiene forma y posición fijas, se puede quitar con filtros hechos para esa forma.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{¿Por qué quitar la rejilla?}{Un detector de líneas oscuras ve primero los busbars}
+  \centering
+  \includegraphics[height=5.0cm]{b0c_por_que_quitar_rejilla.png}
+
+  \porquelinea{Con rejilla, en la celda \textbf{sana} se marcan \textbf{4.568 px} de «grieta»; sin rejilla, \textbf{0}. Hay que quitarla \textbf{sin borrar las grietas que la cruzan}.}
+\end{frame}
+
+\begin{frame}{Los datos: ELPV}{2.624 celdas de 300 × 300 px, de 44 paneles (18 mono, 26 poly)}
+  \centering
+  \includegraphics[width=0.9\textwidth]{e5_paneles_reconstruidos.png}
+
+  \vspace{0.15cm}\raggedright\footnotesize
+  \begin{itemize}
+    \item Etiqueta: 0 / 33\,\% $\to$ \textbf{funcional} (69\,\%); 67 / 100\,\% $\to$ \textbf{defectuosa} (31\,\%).
+    \item ELPV \textbf{no dice de qué panel es cada celda}: los \textbf{reconstruimos} por el orden y el salto de brillo entre paneles.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Medir con paneles que el sistema nunca vio}{Partición por panel: 30 entrenamiento / 7 validación / 7 prueba}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{e10_casi_duplicados.png}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Celdas del mismo panel son \textbf{casi idénticas} (misma exposición, obleas vecinas). Hay \textbf{5 pares de paneles gemelos}.
+        \item Al azar: \textbf{498 pares} casi idénticos entre entrenamiento y prueba. Por panel: \textbf{0}.
+        \item La prueba no se abrió hasta la semana 4.
+      \end{itemize}
+      \vspace{0.1cm}
+      \porque{Así medimos lo que pasaría con un panel nuevo, no con una celda que la red ya vio.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Una celda recorriendo el sistema}{Celda poly de prueba \#202 · lo que hace cada etapa}
+  \centering
+  \includegraphics[height=5.5cm]{demo_0202.png}
+
+  \nota{1 cruda · 2 normalizada con los busbars detectados · 3 sin busbars · 4 sin dedos · 5 déficit · 6 crestas · 7 mapa sobre la celda · 8 lo que ve la red.}
+\end{frame}
+
+\begin{frame}{El efecto de normalizar}{Brillo de las celdas sanas de cada panel, antes y después}
+  \centering
+  \includegraphics[width=0.9\textwidth]{n1_normalizacion_paneles.png}
+
+  \porquelinea{La variación entre paneles baja de \textbf{11,6\,\% a 4,1\,\%}. No hizo falta CLAHE: habría amplificado el grano del poly.}
+\end{frame}
+
+\begin{frame}{Por qué importa: el brillo crudo es un atajo}{Los paneles más dañados se fotografiaron más oscuros}
+  \centering
+  \includegraphics[width=0.88\textwidth]{n3_brillo_atajo_panel.png}
+
+  \porquelinea{El brillo crudo separa con AUC \textbf{0,78}, pero dentro de un panel solo \textbf{0,62}: medía la exposición, no el defecto. \textbf{La red solo ve imágenes normalizadas.}}
+\end{frame}
+
+\begin{frame}{Detección de los busbars: v1 frente a v2}{Detección heredada (v1, arriba) frente a la nuestra (v2, abajo)}
+  \centering
+  \includegraphics[height=4.85cm]{b5_deteccion_v1_v2.png}
+
+  \porquelinea{v1 tomaba por busbar bordes, manchas y defectos: rejilla exacta en el \textbf{12\,\%}. v2 exige una banda fina, a todo lo ancho y con la geometría de la rejilla: \textbf{100\,\%}.}
+\end{frame}
+
+\begin{frame}{Alternativa A · Notch: los busbars en frecuencia}{Una rejilla periódica deja picos en el espectro de Fourier}
+  \centering
+  \includegraphics[height=5.0cm]{b1_espectro_notch.png}
+
+  \vspace{0.05cm}\raggedright\footnotesize
+  Busbars cada $P$ px $\to$ picos en $(0,\pm k\,v_0)$, $v_0=300/P$. El notch los tapa con agujeros gaussianos (24 armónicos): en toda la celda (\textbf{A-global}) o solo en las filas del busbar (\textbf{A-filas}).
+\end{frame}
+
+\begin{frame}{Notch frente a cierre en cuatro celdas}{Antes y después en cuatro celdas, y lo que cambió cada método}
+  \centering
+  \includegraphics[height=4.85cm]{b2_antes_despues.png}
+
+  \vspace{0.05cm}\raggedright\footnotesize
+  \textbf{Cierre:} $I_n \bullet S_v$, elemento \textbf{vertical de 21 px}, solo en las filas del busbar: rellena lo oscuro más angosto que 21 px.
+  Cambio: \textcolor[RGB]{178,24,43}{\textbf{rojo}} aclara, \textcolor[RGB]{33,102,172}{\textbf{azul}} oscurece. \textbf{A-global cambia toda la celda}; B, solo la banda.
+\end{frame}
+
+\begin{frame}{Los criterios: gana el cierre}{Validación · 360 celdas con rejilla}
+  \centering
+  \includegraphics[width=0.74\textwidth]{b3_perfil_filas.png}
+
+  \vspace{0.1cm}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{@{}l c c c c@{}}
+        \toprule
+        & Resto $\downarrow$ & Cambio fuera $\downarrow$ & ms $\downarrow$ & AUC red $\uparrow$\\
+        \midrule
+        Sin tocar & 40,3\,\% & 0 & -- & -- \\
+        A-global & 5,9\,\% & 3,4\,\% & 8,5 & 0,813 \\
+        A-filas & 11,7\,\% & 0 & 9,5 & 0,781 \\
+        \textbf{B · cierre} & \textbf{\color{ud}0,9\,\%} & \textbf{0} & \textbf{0,8} & \textbf{0,824} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      Perfil por filas: \textbf{B queda plano}; el notch deja un valle. Para la red, B y A-global \textbf{empatan}: desempatan los criterios de imagen.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{¿Sato o Gabor? En poly, el grano parece grieta}{Celda poly sana con una grieta sintética al 20\,\% de contraste}
+  \centering
+  \includegraphics[width=\textwidth]{m2_poly_granos.png}
+
+  \vspace{0.15cm}\raggedright\footnotesize
+  \begin{itemize}
+    \item \textbf{Gabor} (plan B de la propuesta): núcleos alargados con orientación. Marca menos grano, pero también menos grieta.
+    \item Barrido en entrenamiento de 4 detectores, umbral y largo: ganó \textbf{Sato $\sigma$ 1-2}.
+    \item Solos, sin red, los mapas ya separan: AUC del largo de grietas \textbf{0,87 en mono} y \textbf{0,70 en poly}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Los dos mapas en seis celdas}{Validación · sanas, con grieta y con zona apagada, mono y poly}
+  \centering
+  \includegraphics[height=5.55cm]{m1_mapas.png}
+
+  \nota{Fila 2: déficit (contorno azul = zona apagada). Fila 3: Sato (verde = grieta). En la poly sana (\#810) el mapa todavía marca grano.}
+\end{frame}
+
+\begin{frame}{¿Aporta el preprocesamiento? Seis entradas}{La misma red con cinco semillas por entrada · validación, 30 corridas}
   \begin{columns}[c]
     \begin{column}{0.48\textwidth}
       \scriptsize\setlength{\tabcolsep}{3pt}
@@ -238,7 +714,7 @@
 
       \vspace{0.2cm}
       \footnotesize
-      Red v2: 5 bloques convolucionales, 1,89 M de parámetros; predice la probabilidad de defecto. Validación, 432 celdas.
+      Validación: 432 celdas de 7 paneles. Así quedó \textbf{congelado} el sistema, en un commit, antes de abrir la prueba.
     \end{column}
     \begin{column}{0.48\textwidth}
       \includegraphics[width=\linewidth]{c2_roc_val.png}
@@ -253,8 +729,7 @@
   \end{columns}
 \end{frame}
 
-% ------------------------------------------------------------------ 8. prueba
-\begin{frame}{La medición única en prueba}{Avance 4 · 402 celdas, 7 paneles, nada ajustado}
+\begin{frame}{La medición única en prueba}{402 celdas, 7 paneles, nada ajustado}
   \centering\footnotesize\setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}l c c c c c c c@{}}
     \toprule
@@ -273,7 +748,7 @@
   \includegraphics[width=0.8\textwidth]{t1_confusion_prueba.png}
 \end{frame}
 
-\begin{frame}{Prueba frente a validación, línea base y literatura}{Avance 4 · ROC}
+\begin{frame}{Prueba frente a validación, línea base y literatura}{ROC}
   \centering
   \includegraphics[width=0.84\textwidth]{t2_roc_prueba.png}
 
@@ -285,7 +760,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Poly: un problema de umbral más que de orden}{Avance 4 · La predicción según los cuatro niveles de ELPV}
+\begin{frame}{Poly: un problema de umbral más que de orden}{La predicción según los cuatro niveles de ELPV}
   \centering
   \includegraphics[width=0.74\textwidth]{t3_niveles_prueba.png}
 
@@ -296,7 +771,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}[shrink=4]{Por panel y por etapa}{Avance 4 · Resumen por panel y análisis de errores}
+\begin{frame}[shrink=4]{Por panel y por etapa}{Resumen por panel y análisis de errores}
   \begin{columns}[c]
     \begin{column}{0.5\textwidth}
       \includegraphics[width=\linewidth]{t4_paneles_prueba.png}
@@ -318,29 +793,13 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Los errores, con sus mapas}{Avance 4 · Dos falsos negativos y dos falsos positivos por tipo}
-  \centering
-  \includegraphics[width=\textwidth]{t5_errores_prueba.png}
-\end{frame}
-
-% ------------------------------------------------------------------ demo
-\begin{frame}{Demostración}{\texttt{python scripts/15\_demo.py} · celdas de los paneles de prueba}
-  \centering
-  \includegraphics[width=0.84\textwidth]{demo_0202.png}
-
-  \raggedright\footnotesize
-  Espacio: otra celda · \texttt{m}/\texttt{p}: mono/poly · \texttt{d}: defectuosas · \texttt{e}: errores · \texttt{g}: guardar.
-  Respaldo: láminas en \texttt{reports/demo/} y video.
-\end{frame}
-
-% ------------------------------------------------------------------ cierre
 \begin{frame}{Objetivos}{Propuesta frente a lo entregado}
   \footnotesize
   \begin{tabular}{@{}l c p{6.0cm}@{}}
     \toprule
     Objetivo & & Resultado \\
     \midrule
-    OE1 · Normalizar y quitar la rejilla & \hecho & Variación entre paneles 11,6 $\to$ 4,1\,\%; resto del busbar 0,9\,\% \\
+    OE1 · Normalizar y quitar la rejilla & \hecho & Variación entre paneles 11,6 $\to$ 4,1\,\%; busbars detectados 12 $\to$ 100\,\%; resto del busbar 0,9\,\% \\
     OE2 · Notch frente a cierre & \hecho & Regla fija de 4 criterios; gana el cierre \\
     OE3 · Mapas de grietas y zonas apagadas & \hecho & Sato $\sigma$ 1-2 y déficit; AUC solos 0,87 / 0,70 \\
     OE4 · CNN y aporte del preprocesamiento & \hecho & $+$0,115 en validación; 0,844 en prueba \\
@@ -351,46 +810,5 @@
     \bottomrule
   \end{tabular}
 \end{frame}
-
-\begin{frame}{Conclusiones y trabajo futuro}{}
-  \begin{columns}[t]
-    \begin{column}{0.5\textwidth}
-      \cab{Conclusiones}
-      \small
-      \begin{enumerate}
-        \item Con paneles nunca vistos: \textbf{AUC 0,958 en mono} y 0,740 en poly.
-        \item \textbf{El preprocesamiento importa:} los mapas le dan $+$0,115 de AUC a la red.
-        \item \textbf{El cierre} iguala al notch para la red y lo supera en limpieza, en no tocar el resto y en velocidad.
-        \item Partir por panel cuesta puntos frente a la literatura, pero es la medida honesta.
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \cab{Trabajo futuro}
-      \small
-      \begin{itemize}
-        \item Umbral por tipo o calibración por panel, elegido en validación y medido con paneles nuevos.
-        \item Mapa de zonas apagadas sensible a manchas pequeñas en mono.
-        \item Validación cruzada por grupos de paneles.
-        \item Inferencia en Hailo.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \vspace{0.3cm}
-  \footnotesize\textbf{Reproducible:} cada cifra sale de un script (\texttt{scripts/00} a \texttt{15}) y está en \texttt{reports/metricas/}; pesos en \texttt{modelos/cnn\_v2/}.
-\end{frame}
-
-{\setbeamercolor{background canvas}{bg=ud}
-\begin{frame}[plain]
-  \begin{tikzpicture}[remember picture,overlay]
-    \node[anchor=north west] at ([xshift=0.6cm,yshift=-0.35cm]current page.north west)
-      {\includegraphics[height=1.15cm]{logo_blanco.png}};
-  \end{tikzpicture}
-  \centering\color{white}
-  \vspace{1.2cm}
-  {\Huge Preguntas}\par\vspace{0.4cm}
-  {\large\itshape Repositorio: \texttt{solar-cell-el-defect-detection}}\par\vspace{0.8cm}
-  {\footnotesize S. Deitsch \emph{et al.}, «Automatic classification of defective photovoltaic module cells in electroluminescence images»,
-  \emph{Solar Energy}, vol. 185, 2019. · Imágenes ELPV, CC BY-NC-SA 4.0.}
-\end{frame}}
 
 \end{document}

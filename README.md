@@ -129,6 +129,7 @@ python scripts/15_demo.py                 # demo interactiva con celdas de prueb
 python scripts/15_demo.py --celda 2436    # una celda concreta
 python scripts/15_demo.py --imagen celda.png --tipo poly   # una imagen propia
 python scripts/15_demo.py --lote 12       # láminas de respaldo en reports/demo/
+python scripts/16_figuras_presentacion.py # ~1 min · figuras s1-s6 de la sustentación (zoom y paso a paso; sin celdas de prueba)
 ```
 
 En PowerShell, la primera línea es `$env:TEST="1"; python scripts/11_tensores_cnn.py`. Los documentos se compilan desde su carpeta con

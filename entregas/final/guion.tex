@@ -1,0 +1,326 @@
+% Guion de la sustentación final · cada diapositiva con lo que se dice
+% Compilar DESPUÉS de presentacion.tex, desde esta carpeta:  latexmk -pdf guion.tex
+% Las miniaturas salen de presentacion.pdf (página = número de diapositiva).
+% Si cambian el reparto, cambien los nombres aquí y en presentacion.tex.
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage[a4paper,landscape,margin=1.3cm,top=1.2cm,bottom=1.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ud}{RGB}{128,57,61}
+\definecolor{udsoft}{RGB}{242,230,231}
+\definecolor{tinta}{RGB}{0,0,0}
+\definecolor{gris}{RGB}{70,70,70}
+\color{tinta}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcommand{\expA}{Johan Cáceres} \newcommand{\temaA}{Problema, objetivo y limpieza de la celda}
+\newcommand{\expB}{Joel Reyes}    \newcommand{\temaB}{Mapas, red y demostración}
+\newcommand{\expC}{Hosman Nieto}  \newcommand{\temaC}{Alternativas, métricas y errores}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\color{gris}\scriptsize Guion de la sustentación final · Celdas solares defectuosas en imágenes EL}
+\fancyfoot[R]{\color{gris}\scriptsize\thepage}
+
+% Acotación: lo que se hace, no lo que se dice
+\newcommand{\acc}[1]{{\color{gris}\itshape[#1]}}
+% Frase de relevo al siguiente expositor
+\newcommand{\relevo}[1]{\par\vspace{2pt}{\color{ud}\bfseries Relevo:} {\itshape #1}}
+
+% Encabezado de cada parte
+\newcommand{\parteguion}[5]{% n, tema, expositor, diapositivas, tiempo
+  \par\vspace{0.2cm}\noindent
+  \colorbox{ud}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\vspace{4pt}%
+    {\color{white!75!ud}\small BLOQUE #1 DE 3 \ · \ diapositivas #4 \ · \ #5}\par
+    {\color{white}\Large\bfseries #2 \hfill #3}\vspace{4pt}}}\par\vspace{0.45cm}}
+
+% Una diapositiva: miniatura a la izquierda, lo que se dice a la derecha
+\newcommand{\diapo}[4]{% página, título, tiempo, texto
+  \par\noindent
+  \begin{minipage}[t]{9.3cm}\vspace{0pt}%
+    {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\color{gris!60}%
+     \fbox{\includegraphics[page=#1,width=9.1cm]{presentacion.pdf}}}%
+  \end{minipage}\hfill
+  \begin{minipage}[t]{\dimexpr\linewidth-9.9cm\relax}\vspace{0pt}%
+    {\color{ud}\bfseries Diapositiva #1 \ · \ #2}\hfill{\color{gris}\small #3}\par\vspace{-3pt}
+    {\color{ud}\rule{\linewidth}{0.4pt}}\par\vspace{1pt}
+    \setlength{\parskip}{4pt}\normalsize #4
+  \end{minipage}\par\vspace{0.4cm}}
+
+\begin{document}
+
+% ================================================================== portada del guion
+{\color{gris}\small SUSTENTACIÓN FINAL · PROCESAMIENTO DIGITAL DE IMÁGENES 2026-III}\par\vspace{2pt}
+{\color{ud}\LARGE\bfseries Guion: qué decimos en cada diapositiva}\par\vspace{2pt}
+{\color{ud}Detección de celdas solares defectuosas en imágenes de electroluminiscencia}\par\vspace{0.5cm}
+
+\begin{minipage}[t]{0.53\linewidth}
+  {\color{ud}\bfseries Reparto, según los bloques de la rúbrica (20 min en total)}\par\vspace{-2pt}{\color{ud}\rule{\linewidth}{0.4pt}}\par
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l l c c@{}}
+    \toprule
+    Bloque & Expositor & Diapositivas & Reloj \\
+    \midrule
+    1 · \temaA & \expA & 1 – 7 & 0:00 – 4:45 \\
+    2 · \temaB & \expB & 8 – 13 & 4:45 – 9:00 \\
+    3 · \temaC & \expC & 14 – 18 & 9:00 – 12:00 \\
+    \midrule
+    Preguntas individuales & los tres & 19 y respaldo & 12:00 – 19:00 \\
+    Retroalimentación y cierre & & & 19:00 – 20:00 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.2cm}\footnotesize
+  Rúbrica: problema 0–2 min; demostración con etapas intermedias \textbf{mostrando el código} 2–9 min; alternativas, métricas y errores 9–12 min.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.43\linewidth}\raggedright
+  {\color{ud}\bfseries Cómo usarlo}\par\vspace{-2pt}{\color{ud}\rule{\linewidth}{0.4pt}}\par
+  \small
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item \textbf{12 minutos exactos.} Ensayar con cronómetro: cada diapositiva tiene su tiempo. Si alguien se pasa, el siguiente recorta, no al revés.
+    \item Las \textbf{cifras en negrita} deben salir exactas. {\color{gris}\itshape[Gris]}: lo que se hace, no lo que se dice.
+    \item En cada paso, \textbf{señalar la línea de código} que produce la imagen y decir \textbf{por qué ese parámetro}.
+    \item Las diapositivas 21 a 40 son de \textbf{respaldo}: no se exponen; se abren para responder.
+    \item En las preguntas \textbf{nadie puede ayudar al otro}: los tres deben poder explicar todo (última página).
+  \end{itemize}
+\end{minipage}
+
+\vspace{0.4cm}
+{\color{ud}\bfseries Antes de empezar}\par\vspace{-2pt}{\color{ud}\rule{\linewidth}{0.4pt}}\par
+\small
+Terminal abierta en la raíz del repositorio con el entorno activado; \texttt{python scripts/15\_demo.py} probado ese mismo día. A mano, para una prueba que pida el
+profesor: \texttt{python scripts/15\_demo.py -{}-celda N} (cualquier celda de ELPV) y \texttt{python scripts/15\_demo.py -{}-imagen archivo.png -{}-tipo mono|poly}
+(una imagen nueva). Respaldo si falla: láminas de \texttt{reports/demo/} y el video. El editor abierto en \texttt{src/} por si piden ver más código.
+
+\newpage
+% ================================================================== BLOQUE 1
+\parteguion{1}{\temaA}{\expA}{1 – 7}{0:00 – 4:45}
+
+\diapo{1}{Portada}{0:15}{%
+Buenos días. Somos \textbf{Johan Cáceres, Joel Reyes y Hosman Nieto}. Nuestro proyecto detecta celdas solares defectuosas en imágenes de electroluminiscencia.}
+
+\diapo{2}{Bloque 1}{0:05}{%
+Yo presento el problema y los dos primeros pasos; Joel, los mapas, la red y la demostración; Hosman, las alternativas, las métricas y los errores.}
+
+\diapo{3}{El problema y el objetivo}{0:55}{%
+Un panel solar está hecho de decenas de \textbf{celdas de silicio} conectadas entre sí. En el transporte, la instalación o con el granizo, una celda se puede
+\textbf{agrietar}: una parte deja de producir y el panel entero pierde potencia. Y esas grietas \textbf{no se ven a simple vista}.
+
+Para verlas se usa la \textbf{electroluminiscencia}. \acc{señalar el esquema} En un cuarto oscuro se le hace pasar corriente al panel y cada celda brilla, como
+un LED débil, en infrarrojo; una cámara infrarroja toma la foto. Donde hay una \textbf{grieta o una zona desconectada}, la corriente no llega y esa parte se ve
+\textbf{oscura}. \acc{señalar las celdas de la derecha} Así se ven: las sanas brillan parejo; las defectuosas tienen líneas y manchas oscuras.
+
+Hoy esas fotos las revisa una persona, celda por celda: con miles de celdas es lento y subjetivo. \textbf{Objetivo}: que el computador diga, para cada celda, si
+es \textbf{funcional o defectuosa}, con qué probabilidad, y \textbf{dónde} está el daño. Usamos un conjunto de datos público, ELPV: \textbf{2.624 celdas de 44
+paneles}, cada una revisada por un experto. Hay dos tipos de silicio: \textbf{mono}, de color parejo, y \textbf{poly}, que tiene manchas de grano.}
+
+\diapo{4}{Qué hay que quitar y qué encontrar}{0:35}{%
+La dificultad es que \textbf{no todo lo oscuro es un defecto}. \acc{fila de arriba, por números} Las franjas horizontales gruesas son los \textbf{busbars}, cintas
+de metal que sacan la corriente; las rayitas verticales finas son los \textbf{dedos}, también de metal. El metal no brilla, pero es parte normal de la celda:
+\textbf{hay que quitarlo antes de buscar}. Lo que buscamos es la \textbf{grieta}, una línea oscura, y la \textbf{zona apagada}, una mancha oscura. El dedo
+interrumpido parece grieta, pero no cuenta. \acc{fila de abajo} Y en poly, los bordes del grano también parecen grietas.}
+
+\diapo{5}{El sistema y cómo lo evaluamos}{0:40}{%
+\acc{recorrer las cajas de izquierda a derecha} Entonces el sistema hace cinco pasos: \textbf{prepara} la imagen, \textbf{quita el metal}, busbars y luego dedos,
+\textbf{marca lo oscuro} que queda en dos mapas, y al final una \textbf{red neuronal pequeña} da el veredicto.
+
+Y así lo evaluamos: para quitar los busbars había \textbf{dos caminos} vistos en el curso, un filtro en frecuencia, el \textbf{notch de Fourier}, o una operación
+morfológica, el \textbf{cierre}. \textbf{Probamos los dos con los mismos datos} y elegimos con números. Y medimos si todo este procesamiento sirve, comparando
+contra la misma red con la foto original. Hosman muestra esas comparaciones al final.
+
+Entra una celda ya recortada; sale el veredicto y el mapa, en \textbf{0,18 segundos} por celda.}
+
+\diapo{6}{Paso 1 · Máscara y normalización}{1:00}{%
+\acc{señalar la figura} Primero, la \textbf{máscara}: en verde, los píxeles que sí son celda. Dejamos fuera el borde, que sale oscuro y borroso, y en mono las
+esquinas cortadas, que salen negras. Si no, el sistema las tomaría por zonas apagadas.
+
+Después, \textbf{normalizar}. Cada panel se fotografió con distinta exposición: la misma celda sana puede salir clara en un panel y oscura en otro.
+\acc{señalar la línea \texttt{In = f / np.percentile(...)}} Por eso dividimos cada celda por el brillo de su parte buena, que es el \textbf{percentil 90}: si
+ordenamos los píxeles del más oscuro al más claro, es el que queda en el puesto 90 de cada 100. Después de dividir, \textbf{lo sano queda cerca de 1} y una zona
+que brilla la mitad queda en 0,5, sin importar la cámara. Usamos el percentil 90 y no el más brillante, porque un solo píxel saturado cambiaría todo.
+
+¿Por qué importa? Los paneles con más defectos justo se fotografiaron más oscuros. Sin normalizar, la red podría aprender «foto oscura, celda dañada»: eso
+mide la cámara, no la celda. Con la normalización, la diferencia de brillo entre paneles sanos baja de \textbf{12 a 4\,\%}.}
+
+\diapo{7}{Paso 2 · Busbars: encontrarlos y borrarlos}{1:15}{%
+Paso 2: los busbars. Lo primero es notar que son un \textbf{patrón}: \acc{señalar las franjas de la izquierda} tres franjas oscuras a la \textbf{misma
+distancia}, unos 99 píxeles; en algunas poly son dos, a unos 142. \acc{señalar el perfil} Si promediamos el brillo de cada fila, se ven como valles iguales
+y espaciados. \acc{señalar \texttt{detectar}} El código busca franjas finas y hundidas a todo lo ancho, y se queda solo con las que forman ese patrón: una
+grieta suelta no encaja. Así acertamos en \textbf{todas} las celdas de validación; el método que heredamos acertaba en una de cada ocho.
+
+Para borrarlos probamos las dos herramientas. \acc{figura de la derecha, fila de arriba} El \textbf{cierre} usa un \textbf{elemento estructurante}: una
+columna de \textbf{21 píxeles}. Primero toma el máximo dentro de la columna y después el mínimo: todo valle más angosto que 21 se rellena con el brillo de
+alrededor. El busbar mide de 8 a 10 píxeles, así que desaparece. \acc{señalar \texttt{out[b] = c[b]}} Lo aplicamos \textbf{solo en las filas del busbar},
+más 3 píxeles, porque en el resto borraría grietas.
+
+\acc{fila de abajo} El \textbf{notch} aprovecha que el patrón se repite: en el espectro de Fourier deja puntos en el eje vertical, y el filtro los tapa con
+agujeros gaussianos pequeños, de \textbf{sigma 1}, en \textbf{24 armónicos}. \acc{señalar el resultado} Pero deja una sombra y cambia el resto de la celda.
+
+\relevo{Con la celda limpia, Joel les muestra cómo encontramos los defectos.}}
+
+\newpage
+% ================================================================== BLOQUE 2
+\parteguion{2}{\temaB}{\expB}{8 – 13}{4:45 – 9:00}
+
+\diapo{8}{Bloque 2}{0:05}{%
+Gracias, Johan.}
+
+\diapo{9}{Paso 3 · Dedos}{0:35}{%
+Paso 3: los dedos, esas rayitas verticales finas. \acc{señalar el código} Usamos otro cierre, ahora con un rodillo \textbf{horizontal de solo 3 píxeles}.
+\acc{señalar la figura} El rayado fino desaparece y lo ancho se queda.
+
+¿Por qué tan pequeño? Un dedo mide 1 o 2 píxeles. Con uno más grande, de 7, también se borran las grietas verticales de verdad.}
+
+\diapo{10}{Paso 4 · Mapa de zonas apagadas}{0:45}{%
+Paso 4, el primer mapa: \textbf{zonas apagadas}. \acc{recorrer la fila de arriba} Suavizamos la imagen y comparamos cada punto con el brillo típico de la
+celda. El \textbf{déficit} es cuánto le falta: 0 si brilla normal, 0,5 si brilla la mitad. Donde le falta más que un límite, lo marcamos.
+
+\acc{fila de abajo} El límite no es igual en mono y en poly. Esta poly está \textbf{sana}, pero con el límite de mono se marca el 28\,\% de la celda: son las
+manchas del grano. La regla fue que en una celda sana el mapa casi no marque nada, y por eso en poly el límite es más alto: \textbf{0,40} contra \textbf{0,15}.}
+
+\diapo{11}{Paso 4 · Mapa de grietas}{0:45}{%
+El segundo mapa: \textbf{grietas}. En estas imágenes una grieta es un valle: una línea oscura y delgada. \acc{señalar la primera línea} El \textbf{filtro de
+Sato} busca justo esa forma: puntos donde el brillo cae fuerte de lado a lado de la línea, pero casi no cambia a lo largo de ella.
+
+\acc{recorrer} Después nos quedamos con lo que resalta mucho comparado con el resto de esa misma celda, y solo con trazos largos, de \textbf{30 píxeles o más},
+para no marcar puntitos. \acc{fila de abajo} En poly, otra vez, algunos bordes del grano se cuelan como grietas.}
+
+\diapo{12}{Paso 5 · La red}{0:40}{%
+Paso 5: la decisión. \acc{señalar las columnas} A la red le damos tres imágenes: la celda limpia y los dos mapas. \textbf{No le damos la foto original}, para que
+no aprenda de la rejilla ni de la exposición. Es una red pequeña, de cinco bloques.
+
+\acc{señalar el código} Entrenamos \textbf{cinco copias} que arrancan distinto y promediamos lo que dicen: si el promedio es \textbf{0,5 o más}, la celda es
+defectuosa.}
+
+\diapo{13}{Demostración en vivo}{1:25}{%
+\acc{cambiar a la terminal y ejecutar \texttt{python scripts/15\_demo.py}}
+
+Esta es la aplicación; usa exactamente el mismo código que evaluamos. \acc{señalar las 8 etapas} Aquí está todo lo que explicamos, en orden: la celda original,
+los busbars encontrados, sin busbars, sin dedos, los dos mapas, el mapa sobre la celda y lo que recibe la red. \acc{señalar la derecha} Y la respuesta:
+\textbf{funcional o defectuosa}, con qué probabilidad, lo que dijo el experto y \textbf{cuánto tardó cada paso}.
+
+\acc{mostrar 2 o 3 celdas: \texttt{m} y \texttt{d} para una mono defectuosa, \texttt{p} para una poly, \texttt{e} para un error del sistema}
+
+\acc{si falla: abrir la lámina de esta diapositiva o \texttt{reports/demo/}:} «Estas son láminas guardadas por la misma aplicación».
+
+\relevo{¿Por qué el cierre y no el notch, y qué tan bien funciona todo? Hosman.}}
+
+\newpage
+% ================================================================== BLOQUE 3
+\parteguion{3}{\temaC}{\expC}{14 – 18}{9:00 – 12:00}
+
+\diapo{14}{Bloque 3}{0:05}{%
+Gracias, Joel.}
+
+\diapo{15}{Alternativas con los mismos datos}{0:55}{%
+Como dijo Johan al principio, teníamos dos preguntas. Las respondimos con \textbf{432 celdas de 7 paneles} que no se usaron para entrenar.
+
+La medida es el \textbf{AUC}: si tomo al azar una celda defectuosa y una sana, es la probabilidad de que el sistema le dé más puntaje a la defectuosa.
+\textbf{1 es perfecto; 0,5 es lanzar una moneda.}
+
+\acc{tabla izquierda} Primera pregunta: \textbf{¿notch o cierre?} En AUC empatan. Entonces decidimos por la imagen: el cierre deja menos rastro del busbar,
+menos del 1\,\% contra casi el 6\,\%, no toca el resto de la celda y es diez veces más rápido. \textbf{Gana el cierre.}
+
+\acc{tabla derecha} Segunda: \textbf{¿sirve el procesamiento?} La misma red con la foto original saca \textbf{0,71}; con nuestros pasos, \textbf{0,84}. Y la
+mejora no se explica por azar.}
+
+\diapo{16}{Resultado en prueba}{0:50}{%
+\acc{señalar los tres bloques de color} Para que la nota sea honesta, separamos por panel: 30 paneles para entrenar, 7 para elegir entre alternativas, y 7 que
+guardamos y usamos \textbf{una sola vez}, al final, sin cambiar nada. Es un examen que el sistema no vio antes.
+
+\acc{tabla} Resultado: \textbf{0,84} en total. En mono, \textbf{0,96}, casi perfecto; en poly, \textbf{0,74}: ahí el grano confunde. Un método sencillo de
+referencia, una regresión logística, da 0,80.
+
+Otros trabajos reportan 88\,\% de aciertos, pero mezclan celdas del mismo panel en entrenamiento y prueba, y quedan celdas casi idénticas a los dos lados:
+es como haber visto el examen. No es comparable.}
+
+\diapo{17}{Análisis de errores}{0:40}{%
+\acc{señalar la figura} Revisamos los \textbf{85 errores}. En 26, la etiqueta es dudosa: ni el experto estaba seguro. De las defectuosas que se nos pasaron, en
+\textbf{21 de 24} los mapas no marcan nada: el daño es muy tenue o muy pequeño. Las sanas que marcamos como defectuosas son sobre todo poly: grano confundido con
+grieta. Y \textbf{ningún error viene de los busbars}: ese paso funcionó.}
+
+\diapo{18}{Limitaciones, conclusión y reproducir}{0:30}{%
+Funciona bien con celdas recortadas de cámaras como las de este dataset, sobre todo en mono. Falta mejorar poly y las manchas muy pequeñas, y recortar el panel en
+celdas, que hoy viene hecho.
+
+Conclusión: \textbf{el procesamiento de imagen sube la red de 0,71 a 0,84}, y el cierre quita los busbars igual de bien que el notch, más limpio y diez veces
+más rápido. Todo se reproduce con estos cuatro comandos.}
+
+\diapo{19}{Preguntas}{}{%
+Muchas gracias. Quedamos atentos a sus preguntas.
+
+\acc{para responder, abrir la diapositiva de respaldo que corresponda (página siguiente)}}
+
+\newpage
+% ================================================================== respaldo
+{\color{ud}\Large\bfseries Diapositivas de respaldo: qué hay en cada una}\par\vspace{-2pt}{\color{ud}\rule{\linewidth}{0.4pt}}\par\vspace{2pt}
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\linewidth}{@{}r >{\raggedright}p{6.2cm} X@{}}
+\toprule
+Diap. & Contenido & Sirve para responder \tabularnewline
+\midrule
+21 & Anatomía: busbars y dedos, uno cada 3,7 px & ¿Qué es un dedo? ¿Cómo midieron su paso? \tabularnewline
+22 & Rejilla frente a defectos en cuatro celdas & ¿Cómo distinguen un busbar de una grieta? \tabularnewline
+23 & Detector de grietas con y sin rejilla & ¿Por qué quitar la rejilla? (4.568 px $\to$ 0) \tabularnewline
+24 & Los datos y los paneles reconstruidos & ¿Cómo saben de qué panel es cada celda? \tabularnewline
+25 & Pares casi idénticos y partición por panel & ¿Por qué no partir al azar? (498 pares) \tabularnewline
+26 & Una celda de prueba recorriendo el sistema & Si falla la demo \tabularnewline
+27 – 28 & Efecto de normalizar; el brillo como atajo & ¿Por qué normalizar? ¿Por qué no CLAHE? \tabularnewline
+29 & Detección de busbars v1 frente a v2 & ¿Cómo detectan los busbars? ¿Y si hay dos o ninguno? \tabularnewline
+30 & Espectro de Fourier y filtro notch & ¿Cómo funciona el notch? ¿Dónde están los picos? \tabularnewline
+31 – 32 & Notch frente a cierre en cuatro celdas; perfil por filas y criterios & ¿Por qué ganó el cierre? \tabularnewline
+33 & Sato frente a Gabor en poly & ¿Por qué Sato? ¿Probaron otro filtro? \tabularnewline
+34 & Los dos mapas en seis celdas & ¿Cómo se ven los mapas en sanas y defectuosas? \tabularnewline
+35 & Seis entradas de la red, con ROC & ¿Cuánto aporta cada etapa? \tabularnewline
+36 – 37 & Matriz de confusión; ROC en prueba frente a validación & ¿Cuántos errores de cada tipo? ¿Generaliza? \tabularnewline
+38 & Probabilidad según los cuatro niveles del experto & ¿Por qué falla poly? ¿Por qué no cambian el umbral? \tabularnewline
+39 & Resumen por panel y errores por etapa & ¿Sirve en la práctica? ¿De dónde vienen los errores? \tabularnewline
+40 & Objetivos de la propuesta frente a lo entregado & ¿Cumplieron la propuesta? \tabularnewline
+\bottomrule
+\end{tabularx}
+
+\newpage
+% ================================================================== preguntas probables
+{\color{ud}\Large\bfseries Preguntas probables: los tres deben poder responder todas}\par\vspace{-2pt}{\color{ud}\rule{\linewidth}{0.4pt}}\par\vspace{2pt}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{6.6cm} X@{}}
+\toprule
+Pregunta & Respuesta corta \\
+\midrule
+¿Qué es la electroluminiscencia y por qué lo dañado se ve oscuro? & Se inyecta corriente y la celda emite luz infrarroja; donde una grieta o una zona desconectada corta la corriente, no hay emisión. \tabularnewline
+¿Por qué partir por panel y no al azar? & Celdas del mismo panel son casi idénticas: al azar quedan 498 pares entre partes y la cifra sale inflada (la línea base da 0,84 al azar y 0,78 por panel). \tabularnewline
+¿Qué es el percentil 90? & Se ordenan los píxeles de la celda del más oscuro al más claro; el P90 es el que queda en el puesto 90 de cada 100: el brillo de la parte buena. \tabularnewline
+¿Qué significa un AUC de 0,84? & Si se toma al azar una defectuosa y una sana, en 84 de cada 100 parejas el sistema le da más puntaje a la defectuosa. 0,5 = azar; 1 = perfecto. No depende del umbral. \tabularnewline
+¿Cómo saben que el brillo era un atajo? & Ordenando las celdas solo por lo oscuras: AUC 0,78. Comparando solo celdas del mismo panel (misma foto): 0,62. La diferencia era la exposición: los paneles con más defectos se fotografiaron más oscuros ($\rho=-0{,}39$). \tabularnewline
+¿Qué es «la mejora no se explica por azar»? & Con 5 semillas, el intervalo de confianza de la diferencia (+0,115 de AUC) no incluye el cero. \tabularnewline
+¿Por qué el percentil 90 y no el máximo o la media? & El máximo depende de un píxel saturado; la media baja si hay una zona apagada grande. El P90 representa lo sano. \tabularnewline
+¿Por qué no CLAHE? & La normalización ya iguala los paneles (11,6 $\to$ 4,1\,\%) y CLAHE amplifica el grano del poly. \tabularnewline
+¿Qué es un cierre morfológico y por qué 21 px? & Dilatación seguida de erosión: rellena lo oscuro más angosto que el elemento. El busbar mide $\sim$8 px; 21 dio el menor resto en entrenamiento. \tabularnewline
+¿Cómo funciona el notch? & Los busbars se repiten cada $P$ px y dejan picos en $(0,\pm k v_0)$ del espectro; se tapan con agujeros gaussianos ($\sigma=1$, 24 armónicos) y se vuelve con la inversa. \tabularnewline
+¿Por qué ganó el cierre si la red empató? & Regla fijada antes: si el AUC empata, deciden los criterios de imagen. El cierre deja 0,9\,\% del busbar (notch 5,9), no cambia nada fuera y es 10 veces más rápido. \tabularnewline
+¿El cierre no borra grietas? & Sí, el tramo dentro de la banda ($\sim$14 px), salvo las verticales. Aun así, ningún error de prueba vino de los busbars. \tabularnewline
+¿Qué hace el filtro de Sato? & Usa los autovalores de la hessiana a escalas $\sigma$ 1-2: responde donde la curvatura transversal es grande y la longitudinal casi cero, un valle fino. \tabularnewline
+¿Por qué umbral robusto (mediana + 4 MAD)? & Se adapta al contraste de cada celda y no lo arrastran los valores extremos. $K=4$ salió del barrido en entrenamiento. \tabularnewline
+¿Por qué el umbral del déficit es distinto en poly? & Regla: en las sanas el mapa marca como mucho el 1\,\%. En poly, con 0,15 se pinta el grano; hace falta 0,40. \tabularnewline
+¿Por qué AUC y no exactitud? & Hay 69\,\% sanas: responder siempre «funcional» acierta el 69\,\%. El AUC no depende del umbral. Reportamos también F1 y exactitud balanceada. \tabularnewline
+¿Por qué cinco semillas? & Con 432 celdas el AUC varía mucho entre semillas ($\pm$0,043 con la celda cruda); promediar estabiliza y permite comparar con intervalos. \tabularnewline
+Si el umbral de poly está mal, ¿por qué no lo cambian? & La prueba ya se usó. Un umbral nuevo se elige en validación y se mide con paneles nuevos; ajustarlo ahora haría deshonesta la cifra. \tabularnewline
+¿Sirve en una planta real? & Para priorizar paneles sí: error por panel menor a 15 puntos y 0,18 s por celda. Para rechazar celdas poly una por una, todavía no. \tabularnewline
+\bottomrule
+\end{tabularx}
+
+\end{document}
