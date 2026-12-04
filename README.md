@@ -113,7 +113,7 @@ El preprocesamiento (mapas de déficit y crestas) le aporta +0,115 de AUC a la C
 Requiere Python 3.13 o 3.14 (probado con 3.13.14 y 3.14.7).
 
 ```bash
-git clone https://github.com/<usuario>/solar-cell-el-defect-detection.git && cd solar-cell-el-defect-detection
+git clone https://github.com/JCaceres-R/solar-cell-el-defect-detection.git && cd solar-cell-el-defect-detection
 python -m venv .venv
 # Windows: .venv\Scripts\activate     ·     Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt        # instala también el dataset (~93 MB)
