@@ -4,7 +4,11 @@
 
 Proyecto final · Procesamiento Digital de Imágenes · 2026-2
 
-**Equipo:** Johan Sebastián Cáceres Rodríguez · Hosman · Joel Eduardo Reyes Barrios
+**Equipo:** Johan Sebastián Cáceres Rodríguez · Hosman Javier Nieto Cruz · Joel Eduardo Reyes Barrios
+
+## Reglas del curso
+
+Todo lo que pide el docente (propuesta, aprobación, desarrollo y validación, entrega final y sustentación) está en **[`docs/00_reglas_entrega.md`](docs/00_reglas_entrega.md)**, con un checklist.
 
 ## Qué hace
 
@@ -31,6 +35,7 @@ El preprocesamiento (mapas de déficit y crestas) le aporta +0,115 de AUC a la C
 
 | Fase | Estado |
 |---|---|
+| Propuesta para el docente (6 días) | ✅ aprobada: [`docs/propuesta/propuesta.pdf`](docs/propuesta/propuesta.pdf) + presentación |
 | F0 · Repositorio, entorno, dataset | ✅ |
 | F1 · EDA y partición train/val/test por panel | ✅ congelada en `data/particion.csv` |
 | F2 · Preprocesamiento (máscara, normalización, busbars, dedos) | ✅ cierre morfológico (B) para los busbars y cierre 1×3 para los dedos, elegidos por el AUC de la CNN (semana 3, [`entregas/avance_3/`](entregas/avance_3/)) |
@@ -52,12 +57,15 @@ El preprocesamiento (mapas de déficit y crestas) le aporta +0,115 de AUC a la C
 │   ├── particion_info.json    semilla y verificación de fuga
 │   └── interim/               (no versionado) características y tensores que generan los scripts
 ├── docs/
+│   ├── 00_reglas_entrega.md   ★ reglas del docente (propuesta, aprobación, validación, entrega) y cómo las cumplimos
 │   ├── 01_dataset.md          ficha del dataset: origen, licencia, etiquetas, paneles, calidad, diccionario
 │   ├── 02_eda.md              hallazgos del EDA → decisiones
 │   ├── 03_particion.md        método de partición, resultado y verificación de fuga
+│   ├── 04_comparacion_preprocesamiento.md  notch en Fourier (lab 9) vs. cierre morfológico (lab 10), primera comparación
 │   ├── plan_semanal.md        plan de 5 semanas y formato de los avances
 │   ├── hoja_de_ruta/          fuente HTML de la hoja de ruta (→ Hoja_de_ruta_Celdas_EL.pdf)
-│   └── propuesta/             diapositivas de la propuesta y su fuente Beamer
+│   ├── propuesta/             propuesta de una página y diapositivas (LaTeX/Beamer + PDF)
+│   └── enunciado/             fotos de las diapositivas del docente
 ├── entregas/
 │   ├── comun/                 logos y portada compartidos
 │   ├── avance_N/              informe.tex/.pdf (XeLaTeX) y presentacion.tex/.pdf (Beamer) de cada semana
@@ -76,6 +84,7 @@ El preprocesamiento (mapas de déficit y crestas) le aporta +0,115 de AUC a la C
 │   ├── 02_evaluar_caracteristicas.py  AUC por característica + logística (train → val)
 │   ├── 03_figuras_pipeline.py     figura paso a paso + errores en val
 │   ├── 04_entrenar_cnn.py         CNN (en máquina con GPU / Colab)
+│   ├── 05_comparar_busbars.py     primera comparación notch vs. cierre (usa src/busbars_v1.py)
 │   ├── 05_medir_mascara_normalizacion.py  semana 1: máscara v1, normalización y atajo de exposición (figuras n*)
 │   ├── 06 … 09                    semana 2: anatomía de la celda, busbars (notch y cierre), página web, dedos (figuras b*)
 │   ├── 10_mapas.py                semana 3: mapas de grietas y zonas apagadas (figuras m*)
@@ -90,6 +99,7 @@ El preprocesamiento (mapas de déficit y crestas) le aporta +0,115 de AUC a la C
 │   ├── particion.py           partición por grupos, similitud entre celdas/paneles, fuga
 │   ├── preproc.py             pipeline de preprocesamiento (línea base)
 │   ├── busbars.py             detección v2 de busbars, notch y cierre
+│   ├── busbars_v1.py          primera versión de las dos alternativas (solo para 05_comparar_busbars.py)
 │   ├── mapas.py               mapas de la semana 3 y entrada de la CNN
 │   ├── sistema.py             el sistema congelado de punta a punta (lo usan 14 y 15)
 │   └── estilo.py              colores y estilo común de figuras
@@ -103,7 +113,7 @@ El preprocesamiento (mapas de déficit y crestas) le aporta +0,115 de AUC a la C
 Requiere Python 3.13 o 3.14 (probado con 3.13.14 y 3.14.7).
 
 ```bash
-git clone https://github.com/<usuario>/solar-cell-el-defect-detection.git && cd solar-cell-el-defect-detection
+git clone https://github.com/JCaceres-R/solar-cell-el-defect-detection.git && cd solar-cell-el-defect-detection
 python -m venv .venv
 # Windows: .venv\Scripts\activate     ·     Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt        # instala también el dataset (~93 MB)

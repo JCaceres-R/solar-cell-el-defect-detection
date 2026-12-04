@@ -1,0 +1,33 @@
+{
+ "parte": "train",
+ "n_celdas": 400,
+ "metodos": {
+  "sin quitar": {
+   "contraste_busbar_antes_mediana": 0.45516845536139705,
+   "contraste_busbar_despues_mediana": 0.45516845536139705,
+   "cambio_fuera_busbar_mediana": 0.0,
+   "ms_mediana": 0.0061998143792152405,
+   "auc_area_oscura_mono": 0.7367072955308249,
+   "auc_area_oscura_poly": 0.6972432192085372,
+   "auc_area_oscura_todas": 0.6779383195726081
+  },
+  "A · notch Fourier": {
+   "contraste_busbar_antes_mediana": 0.45516845536139705,
+   "contraste_busbar_despues_mediana": 0.13663567426802647,
+   "cambio_fuera_busbar_mediana": 0.030876386910676956,
+   "ms_mediana": 79.54385003540665,
+   "auc_area_oscura_mono": 0.727256668433139,
+   "auc_area_oscura_poly": 0.7418852823477102,
+   "auc_area_oscura_todas": 0.6730664157357941
+  },
+  "B · cierre morfológico": {
+   "contraste_busbar_antes_mediana": 0.45516845536139705,
+   "contraste_busbar_despues_mediana": 0.0028416694130221666,
+   "cambio_fuera_busbar_mediana": 0.004058413673192263,
+   "ms_mediana": 25.217949994839728,
+   "auc_area_oscura_mono": 0.741123476417594,
+   "auc_area_oscura_poly": 0.7603823921742998,
+   "auc_area_oscura_todas": 0.6764205925206411
+  }
+ }
+}
